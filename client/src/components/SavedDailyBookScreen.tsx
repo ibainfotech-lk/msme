@@ -314,8 +314,9 @@ export default function SavedDailyBookScreen({
     {status==="ready"&&<>
       <div className="saved-daybook-toolbar">
         <label>{t.filter}
-          <input type="date" value={date} max={colomboToday()}
-            onChange={e=>setDate(e.target.value)}/>
+          <input type="date" value={date} min={report?.openingDate}
+            max={colomboToday()}
+            onChange={e=>{if(e.target.value)setDate(e.target.value);}}/>
         </label>
         <button type="button" className="secondary-button" disabled={busy}
           onClick={()=>void refresh()}>{t.refresh}</button>
@@ -357,8 +358,8 @@ export default function SavedDailyBookScreen({
         <h3>{t.saveTitle}</h3>
         <p>{t.single}</p>
         <label>{t.date}
-          <input type="date" required max={colomboToday()}
-            value={draft.occurredOn}
+          <input type="date" required min={report?.openingDate}
+            max={colomboToday()} value={draft.occurredOn}
             onChange={e=>setDraft({...draft,occurredOn:e.target.value,cashConfirmed:false})}/>
         </label>
         <label>{t.operation}
