@@ -136,4 +136,9 @@ export const savedDailyBookApi={
     request<DailyReport>(
       root(businessId)+"/daily?"+dateParams(date),"GET"
     ),
+  reportRange:(businessId:string,from:string,through:string)=>
+    request<DailyReport>(
+      root(businessId)+"/daily?"+
+        new URLSearchParams({from,through}).toString(),"GET"
+    ),
 };
