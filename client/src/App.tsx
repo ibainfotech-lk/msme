@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import HeldAccountScreen from "./components/HeldAccountScreen";
 import CoreCashbookScreen from "./components/CoreCashbookScreen";
+import SavedDailyBookScreen from "./components/SavedDailyBookScreen";
 import { getTranslations, type Language } from "./locales";
 import {
   REGISTRATION_TERMS_VERSION, REGISTRATION_PRIVACY_VERSION,
@@ -75,6 +76,9 @@ const heldUiEnabled = import.meta.env.DEV &&
 // guard are required; no production route or customer data is enabled.
 const cashbookUiEnabled = import.meta.env.DEV &&
   import.meta.env.VITE_NOTETO_F17_BOOKKEEPING_UI_ENABLED === "true";
+// Explicit private pilot switch. Requires backend switch and server auth too.
+const savedDailyBookUiEnabled = cashbookUiEnabled && import.meta.env.DEV &&
+  import.meta.env.VITE_NOTETO_F17_DAYBOOK_PERSIST_UI_ENABLED === "true";
 
 const languages = [
   { id: "en" as const, name: "English", subtitle: "Continue in English" },
@@ -971,8 +975,18 @@ export default function App() {
           />
         )}
 
-        {screen === "dashboard" && cashbookUiEnabled && selectedBusiness && (
+        {screen === "dashboard" && cashbookUiEnabled && !savedDailyBookUiEnabled && selectedBusiness && (
           <CoreCashbookScreen
+            key={selectedBusiness.id}
+            businessId={selectedBusiness.id}
+            businessName={selectedBusiness.name}
+            language={language ?? "en"}
+            onLogout={() => void logout()}
+          />
+        )}
+
+        {screen === "dashboard" && savedDailyBookUiEnabled && selectedBusiness && (
+          <SavedDailyBookScreen
             key={selectedBusiness.id}
             businessId={selectedBusiness.id}
             businessName={selectedBusiness.name}
