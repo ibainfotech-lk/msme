@@ -87,6 +87,9 @@ jobs:
       - name: Verify F17.6a cash-bank daybook exact accounting preview and contra transfers
         run: node --import tsx --test server/tests/daily-book-preview.policy.test.ts
 
+      - name: Verify F17.6b reviewed cash-basis profit/loss report periods and scanned-row exclusions
+        run: node --import tsx --test server/tests/daily-book-reports.policy.test.ts server/tests/handwritten-ledger-review.policy.test.ts
+
       - name: Verify F17.5f e-SMS offline payload and response contract
         run: node --import tsx --test server/tests/esms-offline-contract.adapter.test.ts
 
