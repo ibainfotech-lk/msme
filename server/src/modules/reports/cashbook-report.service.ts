@@ -268,6 +268,7 @@ export async function previewCashbookReport(
         "transaction_type,category,",
         "SUM(amount_lkr) AS amount_lkr,COUNT(*) AS entries",
         "FROM cash_transactions WHERE business_id=?",
+        "AND entry_kind='LEGACY_UNREVIEWED'",
         "AND occurred_on >= ? AND occurred_on < ?",
         "GROUP BY occurred_on,transaction_type,category",
         "ORDER BY occurred_on ASC,transaction_type ASC,category ASC",
