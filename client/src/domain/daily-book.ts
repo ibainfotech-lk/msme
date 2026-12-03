@@ -63,8 +63,23 @@ export interface DayBookTotals {
   isProfitAndLossStatement:false;
   isBankReconciled:false;
 }
+/** One day's movement and balance, with next-day opening carried forward. */
+export interface DayBookDailySummary {
+  date:string;
+  entryCount:number;
+  openingCashLkr:string|null;
+  openingBankLkr:string|null;
+  cashReceivedLkr:string;
+  cashPaidLkr:string;
+  closingCashLkr:string|null;
+  bankReceivedLkr:string;
+  bankPaidLkr:string;
+  closingBankLkr:string|null;
+  transferAmountLkr:string;
+}
 export interface DayBookPreview {
   rows:DayBookLine[];
+  dailySummaries:DayBookDailySummary[];
   totals:DayBookTotals;
   previewOnly:true;
   savedToDatabase:false;
@@ -189,8 +204,62 @@ export function calculateDayBook(input:DayBookInput):DayBookPreview {
       negativeCashWarning:cash!==null&&cash<0n,
     });
   }
+  // Daily carry-forward: each next day's opening is precisely the previous
+  // entered day's closing balance. A skipped date has no money movement.
+  // Unknown beginning balances remain null throughout, never fabricated.
+  const dailySummaries:DayBookDailySummary[]=[];
+  let day:string|null=null;
+  let activeCashIn=0n,activeCashOut=0n,activeBankIn=0n,activeBankOut=0n;
+  let activeTransfers=0n,activeEntries=0;
+  let dayOpeningCash=openingCash,dayOpeningBank=openingBank;
+  let dayClosingCash=openingCash,dayClosingBank=openingBank;
+  const flush=()=>{
+    if(day===null)return;
+    dailySummaries.push({
+      date:day,entryCount:activeEntries,
+      openingCashLkr:show(dayOpeningCash),
+      openingBankLkr:show(dayOpeningBank),
+      cashReceivedLkr:asLkr(activeCashIn),
+      cashPaidLkr:asLkr(activeCashOut),
+      closingCashLkr:show(dayClosingCash),
+      bankReceivedLkr:asLkr(activeBankIn),
+      bankPaidLkr:asLkr(activeBankOut),
+      closingBankLkr:show(dayClosingBank),
+      transferAmountLkr:asLkr(activeTransfers),
+    });
+  };
+  for(const row of rows){
+    if(row.occurredOn!==day){
+      flush();
+      day=row.occurredOn;
+      dayOpeningCash=dayClosingCash;
+      dayOpeningBank=dayClosingBank;
+      activeCashIn=0n;activeCashOut=0n;
+      activeBankIn=0n;activeBankOut=0n;
+      activeTransfers=0n;activeEntries=0;
+    }
+    activeEntries++;
+    activeCashIn+=toCents(row.cashReceivedLkr,false);
+    activeCashOut+=toCents(row.cashPaidLkr,false);
+    activeBankIn+=toCents(row.bankReceivedLkr,false);
+    activeBankOut+=toCents(row.bankPaidLkr,false);
+    dayClosingCash=row.cashBalanceLkr===null?null:
+      dayClosingCash===null?null:
+      dayClosingCash+toCents(row.cashReceivedLkr,false)-
+      toCents(row.cashPaidLkr,false);
+    dayClosingBank=row.bankBalanceLkr===null?null:
+      dayClosingBank===null?null:
+      dayClosingBank+toCents(row.bankReceivedLkr,false)-
+      toCents(row.bankPaidLkr,false);
+    if(isTransfer(row.operation)){
+      activeTransfers+=toCents(row.operation==="CASH_TO_BANK"
+        ?row.cashPaidLkr:row.bankPaidLkr,false);
+    }
+  }
+  flush();
   return {
     rows,
+    dailySummaries,
     totals:{
       cashReceivedLkr:asLkr(cashIn),cashPaidLkr:asLkr(cashOut),
       bankReceivedLkr:asLkr(bankIn),bankPaidLkr:asLkr(bankOut),
