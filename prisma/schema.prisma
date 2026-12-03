@@ -231,11 +231,43 @@ enum CashTransactionType {
   EXPENSE
 }
 
+// F.17.6c: canonical cash/bank entry metadata; no separate duplicate book.
+enum DayBookAccount {
+  CASH
+  BANK
+}
+enum DayBookEntryKind {
+  LEGACY_UNREVIEWED
+  UNREVIEWED
+  OPERATING_CANDIDATE
+  NON_PNL_PROVISIONAL
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+model CashBookOpening {
+  businessId String @map("business_id") @db.Char(36)
+  account DayBookAccount
+  openingOn DateTime @map("opening_on") @db.Date
+  amountLkr Decimal @map("amount_lkr") @db.Decimal(12,2)
+  createdByUserId String @map("created_by_user_id") @db.Char(36)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict, map:"fk_daybook_opening_business")
+  createdBy User @relation("DayBookOpeningCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, map:"fk_daybook_opening_creator")
+  @@id([businessId, account], map:"pk_daybook_opening")
+  @@map("cash_book_openings")
+}
+
 model CashTransaction {
   id String @id @default(uuid()) @db.Char(36)
   businessId String @map("business_id") @db.Char(36)
   createdByUserId String @map("created_by_user_id") @db.Char(36)
   transactionType CashTransactionType @map("transaction_type")
+  account DayBookAccount @default(CASH) @map("book_account")
+  entryKind DayBookEntryKind @default(LEGACY_UNREVIEWED) @map("entry_kind")
+  voucherReference String? @map("voucher_reference") @db.VarChar(40)
+  transferGroupId String? @map("transfer_group_id") @db.Char(36)
+  classificationReviewed Boolean @default(false) @map("classification_reviewed")
   amountLkr Decimal @map("amount_lkr") @db.Decimal(12,2)
   category String @db.VarChar(100)
   description String @default("") @db.VarChar(500)
@@ -250,6 +282,9 @@ model CashTransaction {
   createRequest CashTransactionCreateRequest?
 
   @@unique([businessId, id], map: "uq_cash_transaction_business_id")
+  @@unique([businessId, voucherReference], map:"uq_daybook_business_voucher")
+  @@index([businessId, occurredOn, account], map:"idx_daybook_business_date_account")
+  @@index([businessId, transferGroupId], map:"idx_daybook_business_transfer")
   @@index([businessId, occurredOn, transactionType], map: "idx_cash_transactions_business_date")
   @@map("cash_transactions")
 }
@@ -512,6 +547,7 @@ model User {
   legalAcceptances RegistrationLegalAcceptance[]
   generatedReportSnapshots ArchivedReportSnapshot[]
   createdCashTransactions CashTransaction[] @relation("CashTransactionCreator")
+  createdDayBookOpenings CashBookOpening[] @relation("DayBookOpeningCreator")
   editedCashTransactions CashTransactionEditAudit[] @relation("CashTransactionEditor")
   createdCashTransactionRequests CashTransactionCreateRequest[]
   issuedSalesInvoices SalesInvoice[]
@@ -542,6 +578,7 @@ model Business {
   paymentTransactions  PlatformPaymentTransaction[]
   archivedReportSnapshots ArchivedReportSnapshot[]
   cashTransactions CashTransaction[]
+  cashBookOpenings CashBookOpening[]
   salesInvoices SalesInvoice[]
   profileDetails BusinessProfileDetails?
   profileEditAudits BusinessProfileEditAudit[]
