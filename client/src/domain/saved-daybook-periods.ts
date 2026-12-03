@@ -23,7 +23,8 @@ export function persistedReportRange(input:{
 }):SavedReportRange{
   const {period,anchor,openingDate,today}=input;
   const a=dateOnly(anchor),o=dateOnly(openingDate),now=dateOnly(today);
-  if(anchor<openingDate||anchor>today||openingDate>today)
+  if(a.getTime()<o.getTime()||a.getTime()>now.getTime()||
+     o.getTime()>now.getTime())
     throw Error("PERIOD_OUT_OF_BOUNDS");
   let requestedFrom=anchor,requestedThrough=anchor;
   if(period==="WEEKLY"){
