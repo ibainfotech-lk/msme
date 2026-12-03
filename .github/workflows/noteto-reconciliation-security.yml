@@ -84,6 +84,9 @@ jobs:
       - name: Verify F17.5d OTP contract guards and acknowledgements never authenticate users
         run: node --import tsx --test server/tests/otp-delivery-contract.policy.test.ts
 
+      - name: Verify F17.6a cash-bank daybook exact accounting preview and contra transfers
+        run: node --import tsx --test server/tests/daily-book-preview.policy.test.ts
+
       - name: Verify F17.5f e-SMS offline payload and response contract
         run: node --import tsx --test server/tests/esms-offline-contract.adapter.test.ts
 
