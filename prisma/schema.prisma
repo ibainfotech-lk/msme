@@ -254,7 +254,7 @@ model CashBookOpening {
   createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
   business Business @relation(fields: [businessId], references: [id], onDelete: Restrict, map:"fk_daybook_opening_business")
   createdBy User @relation("DayBookOpeningCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, map:"fk_daybook_opening_creator")
-  @@id([businessId, account], map:"pk_daybook_opening")
+  @@id([businessId, account])
   @@map("cash_book_openings")
 }
 
