@@ -164,3 +164,61 @@ test("never saves records or marks financial outputs as verified",()=>{
   assert.equal(r.totals.isProfitAndLossStatement,false);
   assert.equal(r.totals.balancesAreVerified,false);
 });
+
+test("daily summary carries prior closing to next entered date, even after a gap",()=>{
+  const r=calculateDayBook({
+    openingCashLkr:"15000.00",openingBankLkr:"8000.00",
+    lines:[
+      {...line("b","CASH_PAYMENT","100.00"),occurredOn:"2026-12-03"},
+      {...line("a","CASH_RECEIPT","600.00"),occurredOn:"2026-12-01"},
+      {...line("c","BANK_RECEIPT","250.00"),occurredOn:"2026-12-03"},
+    ],
+  });
+  assert.deepEqual(r.dailySummaries.map(x=>x.date),
+    ["2026-12-01","2026-12-03"]);
+  assert.equal(r.dailySummaries[0]?.openingCashLkr,"15000.00");
+  assert.equal(r.dailySummaries[0]?.closingCashLkr,"15600.00");
+  assert.equal(r.dailySummaries[0]?.closingBankLkr,"8000.00");
+  assert.equal(r.dailySummaries[1]?.openingCashLkr,"15600.00");
+  assert.equal(r.dailySummaries[1]?.openingBankLkr,"8000.00");
+  assert.equal(r.dailySummaries[1]?.closingCashLkr,"15500.00");
+  assert.equal(r.dailySummaries[1]?.closingBankLkr,"8250.00");
+  assert.equal(r.dailySummaries[1]?.cashPaidLkr,"100.00");
+  assert.equal(r.dailySummaries[1]?.bankReceivedLkr,"250.00");
+});
+test("missing cash opening cannot generate a next-day cash opening or closing",()=>{
+  const r=calculateDayBook({
+    openingCashLkr:null,openingBankLkr:"8000.00",
+    lines:[
+      {...line("one","CASH_RECEIPT","300.00"),occurredOn:"2026-12-01"},
+      {...line("two","CASH_PAYMENT","50.00"),occurredOn:"2026-12-02"},
+    ]
+  });
+  assert.equal(r.dailySummaries[0]?.openingCashLkr,null);
+  assert.equal(r.dailySummaries[0]?.closingCashLkr,null);
+  assert.equal(r.dailySummaries[1]?.openingCashLkr,null);
+  assert.equal(r.dailySummaries[1]?.closingCashLkr,null);
+  assert.equal(r.dailySummaries[1]?.openingBankLkr,"8000.00");
+  assert.equal(r.dailySummaries[1]?.closingBankLkr,"8000.00");
+});
+test("daily internal transfers post two sides once, and do not create income",()=>{
+  const r=calculateDayBook({
+    openingCashLkr:"1000.00",openingBankLkr:"500.00",
+    lines:[
+      {...line("one","CASH_TO_BANK","300.00","NON_PNL_PROVISIONAL"),
+        occurredOn:"2026-12-01"},
+      {...line("two","BANK_TO_CASH","100.00","NON_PNL_PROVISIONAL"),
+        occurredOn:"2026-12-02"},
+    ]
+  });
+  assert.equal(r.dailySummaries[0]?.closingCashLkr,"700.00");
+  assert.equal(r.dailySummaries[0]?.closingBankLkr,"800.00");
+  assert.equal(r.dailySummaries[1]?.openingCashLkr,"700.00");
+  assert.equal(r.dailySummaries[1]?.openingBankLkr,"800.00");
+  assert.equal(r.dailySummaries[1]?.closingCashLkr,"800.00");
+  assert.equal(r.dailySummaries[1]?.closingBankLkr,"700.00");
+  assert.equal(r.dailySummaries[0]?.transferAmountLkr,"300.00");
+  assert.equal(r.dailySummaries[1]?.transferAmountLkr,"100.00");
+  assert.equal(r.totals.externalReceivedLkr,"0.00");
+  assert.equal(r.totals.externalPaidLkr,"0.00");
+});
