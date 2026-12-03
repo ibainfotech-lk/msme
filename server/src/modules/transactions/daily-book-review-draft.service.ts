@@ -4,7 +4,7 @@
  * postings, invoices, bank settlement, tax calculations or certified P&L.
  */
 import {createHash,randomUUID} from "node:crypto";
-import type {PoolConnection,RowDataPacket} from "mysql2/promise";
+import type {PoolConnection,RowDataPacket,ResultSetHeader} from "mysql2/promise";
 import {z} from "zod";
 import pool from "../../config/database";
 import {authorize,CoreCashbookError} from "./core-cashbook.service";
@@ -97,7 +97,10 @@ export function validateDraftContent(value:unknown):DailyBookDraftContent {
   }
   const ids=new Set<string>(),refs=new Set<string>();
   for(const line of content.lines){
-    if(line.occurredOn<"2000-01-01"||line.occurredOn>today||
+    const realDate=new Date(line.occurredOn+"T00:00:00.000Z");
+    if(!Number.isFinite(realDate.getTime())||
+       realDate.toISOString().slice(0,10)!==line.occurredOn||
+       line.occurredOn<"2000-01-01"||line.occurredOn>today||
        !validAmount(line.amountLkr,true))fail("INVALID_DAILY_BOOK_ROW");
     if(ids.has(line.id))fail("DUPLICATE_DAILY_BOOK_ROW");
     ids.add(line.id);
@@ -245,7 +248,7 @@ export async function updateDailyBookReviewDraft(
       fail("NO_DAILY_BOOK_DRAFT_CHANGES",400);
     const old=toSnapshot(before,false);
     const next=input.expectedVersion+1;
-    await con.execute(
+    const [changed]=await con.execute<ResultSetHeader>(
       "UPDATE daily_book_review_drafts SET source_label=?,"+
       "opening_cash_lkr=?,opening_bank_lkr=?,entries_json=?,review_notes=?,"+
       "request_sha256=?,version=?,updated_at=UTC_TIMESTAMP(3) "+
@@ -254,6 +257,8 @@ export async function updateDailyBookReviewDraft(
        JSON.stringify(content.lines),content.reviewNotes,hash,next,
        input.draftId,input.businessId,input.expectedVersion]
     );
+    if(changed.affectedRows!==1)
+      fail("DAILY_BOOK_VERSION_CONFLICT",409);
     await con.execute(
       "INSERT INTO daily_book_review_audits "+
       "(id,business_id,draft_id,edited_by_user_id,prior_version,new_version,"+
