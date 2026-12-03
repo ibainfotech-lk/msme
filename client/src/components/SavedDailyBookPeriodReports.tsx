@@ -91,6 +91,10 @@ export default function SavedDailyBookPeriodReports({
   const t=texts[language];
   const [period,setPeriod]=useState<SavedReportPeriod>("WEEKLY");
   const [anchor,setAnchor]=useState(()=>defaultDate<openingDate?openingDate:defaultDate);
+  // Keep reports aligned when the operator changes the main daily-book date.
+  useEffect(()=>{
+    setAnchor(defaultDate<openingDate?openingDate:defaultDate);
+  },[defaultDate,openingDate]);
   const [data,setData]=useState<PersistedPeriodTotals|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
