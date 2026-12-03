@@ -1,0 +1,26 @@
+/* F.17.6a: development-only cash/bank daybook preview, no persistence. */
+.noteto-daybook-preview { display: grid; gap: 16px; border: 1px solid #c5d8d1; padding: 20px; border-radius: 16px; background: #fff; color: #164d4a; }
+.noteto-daybook-head h3 { margin: 0 0 7px; font-size: 22px; }
+.noteto-daybook-preview p { margin: 5px 0; line-height: 1.55; }
+.noteto-daybook-warning { padding: 10px 13px; background: #fff8e7; border-left: 4px solid #b18a37; border-radius: 7px; color: #715526; font-weight: 580; }
+.noteto-daybook-openings, .noteto-daybook-entry { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
+.noteto-daybook-openings { padding: 14px; border: 1px solid #e0e8e4; border-radius: 12px; background: #f4faf7; }
+.noteto-daybook-openings p { grid-column: 1/-1; color: #486d61; font-size: 13px; }
+.noteto-daybook-preview label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
+.noteto-daybook-preview input, .noteto-daybook-preview select { min-width: 0; width: 100%; box-sizing: border-box; padding: 10px 11px; border-radius: 8px; background: white; color: #153f38; border: 1px solid #acc7bb; font: inherit; }
+.noteto-daybook-actions { grid-column: 1/-1; display: flex; gap: 12px; flex-wrap: wrap; }
+.noteto-daybook-actions button { width: auto; margin: 0; }
+.noteto-daybook-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid #cdded6; border-radius: 9px; }
+.noteto-daybook-table { width: 100%; min-width: 1020px; border-collapse: collapse; font-size: 12px; }
+.noteto-daybook-table th, .noteto-daybook-table td { padding: 8px 9px; border: 1px solid #e0e9e5; text-align: left; vertical-align: top; }
+.noteto-daybook-table thead { background: #e2efe8; }
+.noteto-daybook-table tfoot { background: #eef5ef; font-weight: 700; }
+.noteto-daybook-table .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.noteto-daybook-table button { background: #fff; color: #164d4a; border: 1px solid #abc6bb; padding: 6px 9px; border-radius: 7px; }
+.noteto-daybook-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px 14px; padding: 12px; border-radius: 10px; background: #f1f7f4; font-size: 13px; }
+.noteto-daybook-message { padding: 9px 12px; background: #edf9f0; color: #20613e; border-radius: 7px; }
+.noteto-daybook-error { grid-column: 1/-1; padding: 9px 12px; background: #fff0ea; color: #962e25; border-radius: 7px; }
+@media(max-width:690px) {
+  .noteto-daybook-preview { padding: 12px; }
+  .noteto-daybook-openings, .noteto-daybook-entry, .noteto-daybook-summary { grid-template-columns: 1fr; }
+}
