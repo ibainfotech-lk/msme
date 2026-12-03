@@ -2,6 +2,7 @@ import {Fragment,useCallback,useEffect,useState} from "react";
 import type {FormEvent} from "react";
 import type {Language} from "../locales";
 import {accountingCodeLabel} from "../domain/accounting-code-labels";
+import SavedDailyBookPeriodReports from "./SavedDailyBookPeriodReports";
 import {isValidAccountingCode} from "../domain/daily-book-reports";
 import {
   allowedCategories,DayBookApiError,isBookTransfer,normalizeLkr,
@@ -161,6 +162,7 @@ export default function SavedDailyBookScreen({
   const [postingKey,setPostingKey]=useState(()=> "daybook_ui_"+crypto.randomUUID());
   const [items,setItems]=useState<BookEntry[]>([]);
   const [report,setReport]=useState<DailyReport|null>(null);
+  const [periodRefresh,setPeriodRefresh]=useState(0);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
@@ -175,6 +177,7 @@ export default function SavedDailyBookScreen({
       throw new DayBookApiError("DAYBOOK_UNEXPECTED_RESPONSE",502);
     }
     setReport(r);setItems(e.items);setStatus("ready");
+    setPeriodRefresh(prev=>prev+1);
   },[businessId]);
   useEffect(()=>{
     let active=true;
@@ -436,6 +439,12 @@ export default function SavedDailyBookScreen({
           </tr>)}</tbody></table>
         </div>}
       </section>
+      {report&&
+        <SavedDailyBookPeriodReports
+          businessId={businessId} language={language}
+          openingDate={report.openingDate}
+          defaultDate={date} refreshToken={periodRefresh}
+        />}
     </>}
     {error&&status!=="blocked"&&
       <p role="alert" className="saved-daybook-error">{error}</p>}
