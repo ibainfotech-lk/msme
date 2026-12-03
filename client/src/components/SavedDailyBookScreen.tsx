@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from "react";
+import {Fragment,useCallback,useEffect,useState} from "react";
 import type {FormEvent} from "react";
 import type {Language} from "../locales";
 import {accountingCodeLabel} from "../domain/accounting-code-labels";
@@ -328,7 +328,7 @@ export default function SavedDailyBookScreen({
               <th>{t.date}</th><th>{t.business}</th><th>{t.start}</th>
               <th>{t.received}</th><th>{t.paid}</th><th>{t.end}</th>
             </tr></thead>
-            <tbody>{report?.days.map(day=><>
+            <tbody>{report?.days.map(day=><Fragment key={day.date}>
               <tr key={day.date+"cash"}>
                 <td>{day.date}</td><td>{t.cash}</td>
                 <td>{money(day.cashOpeningLkr)}</td>
@@ -343,7 +343,7 @@ export default function SavedDailyBookScreen({
                 <td>{money(day.bankPaidLkr)}</td>
                 <td>{money(day.bankClosingLkr)}</td>
               </tr>
-            </>)}</tbody>
+            </Fragment>)}</tbody>
           </table>
         </div>
         <p><strong>{t.transfer}:</strong> {report?.days.map(d=>money(d.transferLkr)).join(", ")}</p>
