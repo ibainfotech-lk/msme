@@ -7,9 +7,12 @@ import {
 } from "../domain/daily-book";
 import {calculateDraftBookReports} from "../domain/daily-book-reports";
 import DraftCashbookReportsPanel from "./DraftCashbookReportsPanel";
+import DailyBookDraftStorageControls from "./DailyBookDraftStorageControls";
 import "./DailyBookPreviewPanel.css";
 
-interface Props { language:Language }
+interface Props { language:Language;businessId:string }
+const draftStorageEnabled=import.meta.env.DEV &&
+  import.meta.env.VITE_NOTETO_F17_DAILY_BOOK_DRAFTS_UI_ENABLED==="true";
 const options:DayBookOperation[]=[
   "CASH_RECEIPT","CASH_PAYMENT","BANK_RECEIPT",
   "BANK_PAYMENT","CASH_TO_BANK","BANK_TO_CASH",
@@ -146,7 +149,7 @@ function treatmentLabel(kind:DayBookInputLine["treatment"]|"TRANSFER",
     kind==="OPERATING_CANDIDATE"?t.operatingCategory:
     kind==="NON_PNL_PROVISIONAL"?t.nonPnl:t.needsReview;
 }
-export default function DailyBookPreviewPanel({language}:Props){
+export default function DailyBookPreviewPanel({language,businessId}:Props){
   const t=dictionary[language];
   const [cashOpening,setCashOpening]=useState("");
   const [bankOpening,setBankOpening]=useState("");
@@ -311,6 +314,18 @@ export default function DailyBookPreviewPanel({language}:Props){
       </p>}
     </div>}
     {report&&<DraftCashbookReportsPanel language={language} report={report} />}
+    {draftStorageEnabled&&<DailyBookDraftStorageControls
+      businessId={businessId} language={language}
+      openingCashLkr={cashOpening.trim()===""?null:normalize(cashOpening,true)}
+      openingBankLkr={bankOpening.trim()===""?null:normalize(bankOpening,true)}
+      lines={lines} validPreview={Boolean(result.preview)&&!result.invalid}
+      onLoad={loaded=>{
+        setLines(loaded.lines);
+        setCashOpening(loaded.openingCashLkr??"");
+        setBankOpening(loaded.openingBankLkr??"");
+        setError("");setNotice("");
+      }}
+    />}
     <p className="noteto-daybook-warning">{t.caveat}</p>
     <p>{t.reviewHelp}</p>
     <p>{t.sourceHelp}</p>
