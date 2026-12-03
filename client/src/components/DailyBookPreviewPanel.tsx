@@ -9,7 +9,7 @@ import {handwrittenDailyBookReview} from "../domain/handwritten-ledger-review";
 import {accountingCodeLabel} from "../domain/accounting-code-labels";
 import DailyBookReportsPanel from "./DailyBookReportsPanel";
 import {
-  calculateDayBook,DayBookPreviewError,
+  calculateDayBook,
   type DayBookOperation,
 } from "../domain/daily-book";
 import "./DailyBookPreviewPanel.css";
