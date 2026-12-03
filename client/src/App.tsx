@@ -419,7 +419,9 @@ export default function App() {
 
 
   useEffect(() => {
-    if (screen === "dashboard") {
+    // F.17.6d never loads the legacy cash-only dashboard into the canonical
+    // cash/bank view; new reporting is exclusively from the protected API.
+    if (screen === "dashboard" && !savedDailyBookUiEnabled) {
       void loadDashboard();
     }
   }, [screen, loadDashboard]);
