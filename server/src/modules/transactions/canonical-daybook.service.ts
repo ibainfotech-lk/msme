@@ -40,6 +40,20 @@ const DAY=/^\d{4}-\d{2}-\d{2}$/;
 const KEY=/^[a-zA-Z0-9:_-]{8,100}$/;
 const REF=/^[a-zA-Z0-9][a-zA-Z0-9/_-]{0,39}$/;
 const maxRows=2000;
+const operatingReceipts=new Set([
+  "SALES_INCOME","SERVICE_INCOME","OTHER_OPERATING_INCOME"
+]);
+const operatingPayments=new Set([
+  "WAGES_EXPENSE","RENT_EXPENSE","UTILITIES_EXPENSE",
+  "OPERATING_SUPPLIES_EXPENSE","OTHER_OPERATING_EXPENSE"
+]);
+const reviewedNonPnlReceipts=new Set([
+  "OWNER_CAPITAL","LOAN_RECEIPT","STAFF_ADVANCE_RECOVERY"
+]);
+const reviewedNonPnlPayments=new Set([
+  "OWNER_DRAWING","LOAN_PRINCIPAL_REPAYMENT",
+  "ASSET_PURCHASE","STAFF_ADVANCE_PAYMENT"
+]);
 function reject(code:string,status=400):never{
   throw new CoreCashbookError(code,status);
 }
@@ -178,6 +192,16 @@ export async function createDayBookPosting(input:CreateDayBookPostingInput):
   }
   if(input.classification==="UNREVIEWED"&&input.classificationReviewed)
     reject("DAYBOOK_UNREVIEWED_CANNOT_BE_APPROVED");
+  if(!transferring&&input.classificationReviewed){
+    const receipt=legs[0].direction==="INCOME";
+    if(input.classification==="OPERATING_CANDIDATE"){
+      if(!(receipt?operatingReceipts:operatingPayments).has(input.category))
+        reject("DAYBOOK_OPERATING_CATEGORY_MISMATCH");
+    }else if(input.classification==="NON_PNL_PROVISIONAL"){
+      if(!(receipt?reviewedNonPnlReceipts:reviewedNonPnlPayments).has(input.category))
+        reject("DAYBOOK_NON_PNL_CATEGORY_REVIEW_REQUIRED");
+    }
+  }
   const voucher=input.voucherReference==null||input.voucherReference.trim()===""
     ?null:input.voucherReference.trim().toUpperCase();
   if(voucher!==null&&!REF.test(voucher))reject("DAYBOOK_BAD_REFERENCE");
