@@ -221,7 +221,7 @@ export async function authorizeCashbookOperation(
 }
 export async function inCashbookTransaction<T>(
   work: (connection: PoolConnection, now: Date) => Promise<T>,
-  getConnection: ConnectionFactory
+  getConnection: ConnectionFactory = () => pool.getConnection()
 ): Promise<T> {
   const connection = await getConnection();
   let started = false;
