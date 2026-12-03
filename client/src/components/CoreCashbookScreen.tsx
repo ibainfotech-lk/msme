@@ -4,6 +4,7 @@ import type { Language } from "../locales";
 import InvoicePanel from "./InvoicePanel";
 import CashbookReportsPanel from "./CashbookReportsPanel";
 import TaxReadinessPanel from "./TaxReadinessPanel";
+import DailyBookPreviewPanel from "./DailyBookPreviewPanel";
 import "./CoreCashbookScreen.css";
 
 type EntryType = "INCOME" | "EXPENSE";
@@ -33,6 +34,8 @@ const reportsUiEnabled = import.meta.env.DEV &&
   import.meta.env.VITE_NOTETO_F17_REPORT_PREVIEW_UI_ENABLED === "true";
 const taxReadinessUiEnabled = import.meta.env.DEV &&
   import.meta.env.VITE_NOTETO_F17_TAX_READINESS_UI_ENABLED === "true";
+const dayBookPreviewEnabled = import.meta.env.DEV &&
+  import.meta.env.VITE_NOTETO_F17_DAILY_BOOK_PREVIEW_ENABLED === "true";
 
 const labels = {
   en: {
@@ -273,6 +276,7 @@ export default function CoreCashbookScreen({
     {error&&<p role="alert" className="cashbook-error">{error}</p>}
     {notice&&<p role="status" className="cashbook-success">{notice}</p>}
     <p className="cashbook-notice">{t.noReport}</p>
+    {dayBookPreviewEnabled && <DailyBookPreviewPanel language={language} />}
     {invoiceUiEnabled && <InvoicePanel businessId={businessId} language={language} />}
     {reportsUiEnabled && <CashbookReportsPanel businessId={businessId} language={language} />}
     {taxReadinessUiEnabled && <TaxReadinessPanel businessId={businessId} language={language} />}
