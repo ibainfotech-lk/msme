@@ -6,6 +6,7 @@ import {
   type AccountingCode,type ClassifiedDayBookLine,
 } from "../domain/daily-book-reports";
 import {handwrittenDailyBookReview} from "../domain/handwritten-ledger-review";
+import {accountingCodeLabel} from "../domain/accounting-code-labels";
 import DailyBookReportsPanel from "./DailyBookReportsPanel";
 import {
   calculateDayBook,DayBookPreviewError,
@@ -297,7 +298,7 @@ export default function DailyBookPreviewPanel({language}:Props){
             (direction==="RECEIPT"&&draft.operation.endsWith("_RECEIPT"))||
             (direction==="PAYMENT"&&draft.operation.endsWith("_PAYMENT"));
         }).map(code=><option key={code} value={code}>
-          {code.replace(/_/g," ")}
+          {accountingCodeLabel(code,language)}
         </option>)}
       </select></label>
       {!isTransfer(draft.operation)&&
@@ -350,7 +351,9 @@ export default function DailyBookPreviewPanel({language}:Props){
             <td className="number">{display(row.bankReceivedLkr)}</td>
             <td className="number">{display(row.bankPaidLkr)}</td>
             <td className="number">{display(row.bankBalanceLkr)}</td>
-            <td>{row.reportCode?.replace(/_/g," ")??t.unknown}
+            <td>{row.reportCode&&accountingCodes.includes(row.reportCode as AccountingCode)
+              ?accountingCodeLabel(row.reportCode as AccountingCode,language)
+              :t.unknown}
               <small>{row.classificationConfirmed?" · "+t.reviewed:
                 " · "+t.unreviewed}</small>
             </td>
