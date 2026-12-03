@@ -1,0 +1,15 @@
+/* F.17.6b — draft-only period cashbook and operating surplus reporting. */
+.noteto-draft-report { display: grid; gap: 12px; border-radius: 12px; border: 1px solid #cadcd2; padding: 15px; background: #fff; color: #15483d; }
+.noteto-draft-report h3 { margin: 0; font-size: 20px; }
+.noteto-draft-warning { background: #fff6e4; color: #6f5523; border-left: 4px solid #ad8a36; padding: 11px; border-radius: 6px; font-size: 13px; }
+.noteto-draft-periods { display: flex; flex-wrap: wrap; gap: 8px; }
+.noteto-draft-periods button { border-radius: 8px; border: 1px solid #8db8a3; background: #fff; color: #15483d; padding: 8px 12px; font-weight: 650; }
+.noteto-draft-periods button.selected { background: #15483d; color: #fff; }
+.noteto-draft-scroll { overflow-x: auto; max-width: 100%; border: 1px solid #dce8e2; border-radius: 8px; }
+.noteto-draft-scroll table { min-width: 1420px; border-collapse: collapse; width: 100%; font-size: 12px; }
+.noteto-draft-scroll th,.noteto-draft-scroll td { padding: 10px; border-bottom: 1px solid #e1ece7; text-align: right; font-variant-numeric: tabular-nums; }
+.noteto-draft-scroll th:first-child,.noteto-draft-scroll td:first-child { text-align: left; }
+.noteto-draft-scroll thead,.noteto-draft-scroll tfoot { background: #edf6f1; font-weight: 700; }
+.noteto-draft-scroll tbody tr:nth-child(even) { background: #f9fcfa; }
+.noteto-draft-report > button { justify-self: start; width: auto; margin: 0; }
+@media(max-width:680px) { .noteto-draft-report { padding: 10px; } }
