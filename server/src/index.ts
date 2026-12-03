@@ -20,6 +20,7 @@ import invoiceRoutes from "./modules/invoices/invoice.routes";
 import reportRoutes from "./modules/reports/report.routes";
 import taxReadinessRoutes from "./modules/taxes/tax-readiness.routes";
 import heldHistoryRoutes from "./modules/subscriptions/held-history.routes";
+import dailyBookDraftRoutes from "./modules/transactions/daily-book-review-draft.routes";
 
 
 const app = express();
@@ -130,6 +131,15 @@ app.use("/api/transactions", transactionRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/taxes", taxReadinessRoutes);
+
+// F.17.6c: PRIVATE development source transcription review only.
+// This never posts entries, authenticates SMS, or generates official P&L.
+if (process.env.NODE_ENV === "development" &&
+    process.env.NOTETO_F17_BOOKKEEPING_ENABLED === "true" &&
+    process.env.NOTETO_F17_DAILY_BOOK_DRAFTS_ENABLED === "true") {
+    app.use("/api/daily-book-drafts", dailyBookDraftRoutes);
+}
+
 
 // Private development-only held-account history adapter.
 // No public production routes, new entries, new invoices or new reports.
