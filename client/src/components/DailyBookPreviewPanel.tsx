@@ -2,8 +2,14 @@ import {useMemo,useState} from "react";
 import type {FormEvent} from "react";
 import type {Language} from "../locales";
 import {
+  accountingCodes,accountingDirection,recommendedTreatment,
+  type AccountingCode,type ClassifiedDayBookLine,
+} from "../domain/daily-book-reports";
+import {handwrittenDailyBookReview} from "../domain/handwritten-ledger-review";
+import DailyBookReportsPanel from "./DailyBookReportsPanel";
+import {
   calculateDayBook,DayBookPreviewError,
-  type DayBookInputLine,type DayBookOperation,type DayBookTreatment,
+  type DayBookInputLine,type DayBookOperation,
 } from "../domain/daily-book";
 import "./DailyBookPreviewPanel.css";
 
@@ -11,9 +17,6 @@ interface Props { language:Language }
 const options:DayBookOperation[]=[
   "CASH_RECEIPT","CASH_PAYMENT","BANK_RECEIPT",
   "BANK_PAYMENT","CASH_TO_BANK","BANK_TO_CASH",
-];
-const treatments:DayBookTreatment[]=[
-  "OPERATING_CANDIDATE","NON_PNL_PROVISIONAL","REVIEW_REQUIRED",
 ];
 const dictionary={
   en:{
@@ -42,6 +45,11 @@ const dictionary={
     operatingCategory:"Operating (candidate)",nonPnl:"Not in operating P&L (provisional)",
     needsReview:"Accountant review required",transferCategory:"Internal transfer",
     unknown:"Unknown",
+    accountingCode:"Accounting category",confirmClassification:"I reviewed this category for the cash-basis MANAGEMENT DRAFT (not a professional audit).",
+    classificationWarning:"Leave uncertain transactions unclassified. A salary advance, machine, grant or loan is not automatically operating profit or loss.",
+    loadScan:"Load 1 Dec scan as UNSAVED review draft",scanLoaded:"Unconfirmed scan entries loaded for review. No records were saved.",
+    editEntry:"Review / edit",update:"Update unsaved entry",cancelEdit:"Cancel editing",reviewed:"Operator-reviewed",unreviewed:"Unreviewed",
+    unresolvedScan:"Other handwritten entries withheld from automatic import",
   },
   ta:{
     title:"தினசரி காசு மற்றும் வங்கிக் கணக்குப் புத்தகம்",
@@ -72,6 +80,14 @@ const dictionary={
     nonPnl:"இலாப–நட்டத்தில் இல்லை (தற்காலிகம்)",
     needsReview:"கணக்காளர் மீளாய்வு தேவை",transferCategory:"உள்ளக பணமாற்றம்",
     unknown:"தெரியவில்லை",
+    accountingCode:"கணக்கியல் வகை",
+    confirmClassification:"நிர்வாக வரைவு அறிக்கைக்காக இந்த வகையை நான் சரிபார்த்தேன் (தணிக்கை அல்ல).",
+    classificationWarning:"தெளிவற்ற பதிவுகளை வகைப்படுத்த வேண்டாம். சம்பள முன்பணம், இயந்திரம், மானியம், கடன் தானாக இலாபம்/செலவு அல்ல.",
+    loadScan:"டிசம்பர் 1 பதிவுகளைச் சேமிக்காத மீளாய்வுக்கு ஏற்று",
+    scanLoaded:"சரிபார்க்காத கையெழுத்துப் பதிவுகள் முன்னோட்டத்தில் மட்டும் சேர்க்கப்பட்டன.",
+    editEntry:"சரிபார்த்து திருத்து",update:"சேமிக்காத பதிவைத் திருத்து",
+    cancelEdit:"திருத்தத்தை ரத்து செய்",reviewed:"வணிகரால் சரிபார்க்கப்பட்டது",unreviewed:"சரிபார்க்கப்படவில்லை",
+    unresolvedScan:"தெளிவில்லாத பிற பதிவுகள் தானாகச் சேர்க்கப்படவில்லை",
   },
   si:{
     title:"දෛනික මුදල් සහ බැංකු පොත",
@@ -102,6 +118,15 @@ const dictionary={
     nonPnl:"ලාභ/අලාභ නොවේ (තාවකාලික)",
     needsReview:"ගණකාධිකාරී සමාලෝචනය",transferCategory:"අභ්‍යන්තර මාරුව",
     unknown:"නොදනී",
+    accountingCode:"ගිණුම් වර්ගය",
+    confirmClassification:"මෙම කළමනාකරණ කෙටුම්පත සඳහා වර්ගීකරණය මා පරීක්ෂා කළෙමි (විගණනයක් නොවේ).",
+    classificationWarning:"අපැහැදිලි අයිතම තහවුරු කරන්න එපා. වැටුප් අත්තිකාරම්, උපකරණ, ප්‍රදාන සහ ණය ස්වයංක්‍රීයව ලාභ/අලාභ නොවේ.",
+    loadScan:"දෙසැම්බර් 1 සටහන් සුරැකීමකින් තොරව පරීක්ෂාවට එක් කරන්න",
+    scanLoaded:"තහවුරු නොකළ සටහන් පෙරදසුනට පමණක් එක් විය.",
+    editEntry:"සංස්කරණය",update:"පෙරදසුන වෙනස් කරන්න",
+    cancelEdit:"සංස්කරණය අවලංගු කරන්න",
+    reviewed:"පරීක්ෂා කළ",unreviewed:"පරීක්ෂා නොකළ",
+    unresolvedScan:"අපැහැදිලි ඉතිරි සටහන් ස්වයංක්‍රීයව එක් කර නැත",
   },
 } as const;
 
@@ -124,11 +149,13 @@ const isTransfer=(value:DayBookOperation)=>
   value==="CASH_TO_BANK"||value==="BANK_TO_CASH";
 type Draft={
   date:string;description:string;reference:string;amount:string;
-  operation:DayBookOperation;treatment:DayBookTreatment;
+  operation:DayBookOperation;reportCode:AccountingCode;
+  classificationConfirmed:boolean;
 };
 function blankDraft():Draft{
   return {date:colomboToday(),description:"",reference:"",amount:"",
-    operation:"CASH_RECEIPT",treatment:"OPERATING_CANDIDATE"};
+    operation:"CASH_RECEIPT",reportCode:"UNCLASSIFIED",
+    classificationConfirmed:false};
 }
 function operationLabel(op:DayBookOperation,t:typeof dictionary["en"]|typeof dictionary["ta"]|typeof dictionary["si"]){
   const names={
@@ -149,7 +176,8 @@ export default function DailyBookPreviewPanel({language}:Props){
   const [cashOpening,setCashOpening]=useState("");
   const [bankOpening,setBankOpening]=useState("");
   const [draft,setDraft]=useState<Draft>(blankDraft);
-  const [lines,setLines]=useState<DayBookInputLine[]>([]);
+  const [lines,setLines]=useState<ClassifiedDayBookLine[]>([]);
+  const [editingId,setEditingId]=useState<string|null>(null);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const result=useMemo(()=>{
@@ -174,25 +202,58 @@ export default function DailyBookPreviewPanel({language}:Props){
        draft.date>colomboToday()){
       setError(t.invalid);return;
     }
-    const newLine:DayBookInputLine={
-      id:crypto.randomUUID(),occurredOn:draft.date,
+    const code=isTransfer(draft.operation)?"TRANSFER":draft.reportCode;
+    const direction=accountingDirection(code);
+    if((direction==="RECEIPT"&&!draft.operation.endsWith("_RECEIPT"))||
+       (direction==="PAYMENT"&&!draft.operation.endsWith("_PAYMENT"))||
+       (direction==="TRANSFER"&&!isTransfer(draft.operation))||
+       (isTransfer(draft.operation)&&code!=="TRANSFER")){
+      setError(t.invalid);return;
+    }
+    const newLine:ClassifiedDayBookLine={
+      id:editingId??crypto.randomUUID(),occurredOn:draft.date,
       details:draft.description.trim(),
       voucherRef:draft.reference.trim(),
       operation:draft.operation,amountLkr,
-      treatment:isTransfer(draft.operation)?"NON_PNL_PROVISIONAL":draft.treatment
+      reportCode:code,
+      classificationConfirmed:!isTransfer(draft.operation)&&
+        draft.classificationConfirmed,
+      treatment:recommendedTreatment(code)
     };
+    const updated=editingId?
+      lines.map(x=>x.id===editingId?newLine:x):[...lines,newLine];
     try{
       calculateDayBook({
         openingCashLkr:cashOpening.trim()===""?null:normalize(cashOpening,true),
         openingBankLkr:bankOpening.trim()===""?null:normalize(bankOpening,true),
-        lines:[...lines,newLine],
+        lines:updated,
       });
-      setLines(old=>[...old,newLine]);
+      setLines(updated);
+      setEditingId(null);
       setDraft(blankDraft());
       setNotice(t.saved);
-    }catch(err){
-      setError(err instanceof DayBookPreviewError?t.invalid:t.invalid);
+    }catch{
+      setError(t.invalid);
     }
+  };
+  const selectForEdit=(row:ClassifiedDayBookLine)=>{
+    setEditingId(row.id);
+    setDraft({
+      date:row.occurredOn,description:row.details,
+      reference:row.voucherRef,amount:row.amountLkr,
+      operation:row.operation,reportCode:row.reportCode??
+        (isTransfer(row.operation)?"TRANSFER":"UNCLASSIFIED"),
+      classificationConfirmed:row.classificationConfirmed===true,
+    });
+    setNotice("");setError("");
+  };
+  const loadScanReview=()=>{
+    if(lines.length>0)return; // Explicit opt-in, never overwrite local edits
+    setCashOpening(handwrittenDailyBookReview.openingCashCandidateLkr);
+    setBankOpening(handwrittenDailyBookReview.openingBankCandidateLkr);
+    setLines(handwrittenDailyBookReview.firstDayLines.map(row=>({...row})));
+    setEditingId(null);setDraft(blankDraft());
+    setNotice(t.scanLoaded);setError("");
   };
   const labels=[t.date,t.details,t.reference,t.cash+" "+t.received,
     t.cash+" "+t.paid,t.cash+" "+t.balance,
@@ -218,8 +279,9 @@ export default function DailyBookPreviewPanel({language}:Props){
       <label>{t.operation}<select value={draft.operation}
         onChange={e=>{
           const next=e.target.value as DayBookOperation;
-          setDraft({...draft,operation:next,treatment:isTransfer(next)
-            ?"NON_PNL_PROVISIONAL":draft.treatment});
+          setDraft({...draft,operation:next,
+            reportCode:isTransfer(next)?"TRANSFER":"UNCLASSIFIED",
+            classificationConfirmed:false});
         }}>
         {options.map(op=><option key={op} value={op}>{operationLabel(op,t)}</option>)}
       </select></label>
@@ -229,17 +291,44 @@ export default function DailyBookPreviewPanel({language}:Props){
         value={draft.reference} onChange={e=>setDraft({...draft,reference:e.target.value})}/></label>
       <label>{t.details}<input required maxLength={250} value={draft.description}
         onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
-      <label>{t.treatment}<select
-        value={isTransfer(draft.operation)?"NON_PNL_PROVISIONAL":draft.treatment}
+      <label>{t.accountingCode}<select value={draft.reportCode}
         disabled={isTransfer(draft.operation)}
-        onChange={e=>setDraft({...draft,treatment:e.target.value as DayBookTreatment})}>
-        {treatments.map(k=><option key={k} value={k}>{treatmentLabel(k,t)}</option>)}
+        onChange={e=>setDraft({...draft,reportCode:e.target.value as AccountingCode,
+          classificationConfirmed:false})}>
+        {accountingCodes.filter(code=>{
+          if(code==="TRANSFER")return isTransfer(draft.operation);
+          if(isTransfer(draft.operation))return false;
+          const direction=accountingDirection(code);
+          return direction==="EITHER"||
+            (direction==="RECEIPT"&&draft.operation.endsWith("_RECEIPT"))||
+            (direction==="PAYMENT"&&draft.operation.endsWith("_PAYMENT"));
+        }).map(code=><option key={code} value={code}>
+          {code.replace(/_/g," ")}
+        </option>)}
       </select></label>
+      {!isTransfer(draft.operation)&&
+        draft.reportCode!=="UNCLASSIFIED"&&
+        draft.reportCode!=="GRANT_NEEDS_REVIEW"&&
+        <label className="noteto-daybook-confirm">
+          <input type="checkbox" checked={draft.classificationConfirmed}
+            onChange={e=>setDraft({...draft,
+              classificationConfirmed:e.target.checked})}/>
+          <span>{t.confirmClassification}</span>
+        </label>}
+      <p className="noteto-daybook-review-hint">{t.classificationWarning}</p>
       <div className="noteto-daybook-actions">
-        <button type="submit" className="primary-button">{t.add}</button>
+        <button type="submit" className="primary-button">{editingId?t.update:t.add}</button>
+        {editingId&&<button type="button" className="secondary-button"
+          onClick={()=>{setEditingId(null);setDraft(blankDraft());}}>
+          {t.cancelEdit}
+        </button>}
         <button type="button" className="secondary-button" onClick={()=>{
-          setLines([]);setNotice("");setError("");
+          setLines([]);setCashOpening("");setBankOpening("");
+          setEditingId(null);setDraft(blankDraft());
+          setNotice("");setError("");
         }}>{t.clear}</button>
+        <button type="button" className="secondary-button" disabled={lines.length>0}
+          onClick={loadScanReview}>{t.loadScan}</button>
       </div>
     </form>
     {notice&&<p role="status" className="noteto-daybook-message">{notice}</p>}
@@ -267,10 +356,17 @@ export default function DailyBookPreviewPanel({language}:Props){
             <td className="number">{display(row.bankReceivedLkr)}</td>
             <td className="number">{display(row.bankPaidLkr)}</td>
             <td className="number">{display(row.bankBalanceLkr)}</td>
-            <td>{treatmentLabel(row.treatmentForDisplay,t)}</td>
-            <td><button type="button" onClick={()=>setLines(old=>old.filter(x=>x.id!==row.id))}>
-              {t.remove}
-            </button></td>
+            <td>{row.reportCode?.replace(/_/g," ")??t.unknown}
+              <small>{row.classificationConfirmed?" · "+t.reviewed:
+                " · "+t.unreviewed}</small>
+            </td>
+            <td><button type="button" onClick={()=>selectForEdit(row)}>
+              {t.editEntry}
+            </button>{" "}
+            <button type="button" onClick={()=>{
+              setLines(old=>old.filter(x=>x.id!==row.id));
+              if(editingId===row.id){setEditingId(null);setDraft(blankDraft());}
+            }}>{t.remove}</button></td>
           </tr>)}
           {result.preview?.rows.length===0&&<tr><td colSpan={11}>{t.empty}</td></tr>}
         </tbody>
@@ -300,6 +396,12 @@ export default function DailyBookPreviewPanel({language}:Props){
         {t.negative}
       </p>}
     </div>}
+    {lines.length>0&&<DailyBookReportsPanel language={language} lines={lines}/>}
+    <div className="noteto-daybook-review-queue">
+      <strong>{t.unresolvedScan}</strong>
+      <ul>{handwrittenDailyBookReview.unresolvedLaterCandidates.map(item=>
+        <li key={item.sourceRow}>{item.sourceRow}: {item.note}</li>)}</ul>
+    </div>
     <p className="noteto-daybook-warning">{t.caveat}</p>
     <p>{t.reviewHelp}</p>
     <p>{t.sourceHelp}</p>
