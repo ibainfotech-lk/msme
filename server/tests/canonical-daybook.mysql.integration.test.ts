@@ -6,6 +6,7 @@ import mysql,{type RowDataPacket} from "mysql2/promise";
 import runtimePool from "../src/config/database";
 import {
   configureDayBookOpenings,createDayBookPosting,getDayBookDailyReport,
+  listDayBookEntries,
   type CreateDayBookPostingInput,
 } from "../src/modules/transactions/canonical-daybook.service";
 import {createCashEntry,updateActiveCashEntry,listActiveCashEntries,
@@ -156,6 +157,12 @@ test("cash and bank movements persist in the one cash_transactions table",async(
   assert.equal(tx.length,2);
   assert.deepEqual(new Set(tx.map(x=>x.book_account)),new Set(["CASH","BANK"]));
   assert.deepEqual(new Set(tx.map(x=>x.voucher_reference)),new Set(["PR001","PV001"]));
+  const saved=await listDayBookEntries({...f,from:"2026-12-01",through:"2026-12-01"});
+  assert.equal(saved.items.length,2);
+  assert.equal(saved.complete,true);
+  assert.deepEqual(new Set(saved.items.map(i=>i.voucherReference)),new Set(["PR001","PV001"]));
+  assert.deepEqual(new Set(saved.items.map(i=>i.account)),new Set(["CASH","BANK"]));
+  assert.ok(saved.items.every(i=>i.description==="Synthetic cash or bank transaction"));
   const report=await getDayBookDailyReport({...f,from:"2026-12-01",through:"2026-12-01"});
   assert.equal(report.days[0]?.cashOpeningLkr,"15000.00");
   assert.equal(report.days[0]?.cashClosingLkr,"18200.00");
