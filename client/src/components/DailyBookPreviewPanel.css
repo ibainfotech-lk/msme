@@ -24,3 +24,10 @@
   .noteto-daybook-preview { padding: 12px; }
   .noteto-daybook-openings, .noteto-daybook-entry, .noteto-daybook-summary { grid-template-columns: 1fr; }
 }
+
+/* F.17.6c: optional developer-only unposted source draft save/load. */
+.noteto-draft-storage { display: grid; gap: 12px; padding: 16px; border: 1px solid #9fc4b1; border-radius: 12px; background: #f8fcfa; }
+.noteto-draft-storage h3 { margin: 0; }
+.noteto-draft-storage label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; }
+.noteto-draft-storage input,.noteto-draft-storage textarea { min-width: 0; width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #b8d2c4; background: #fff; font: inherit; color: #153f38; }
+.noteto-draft-storage textarea { resize: vertical; }
