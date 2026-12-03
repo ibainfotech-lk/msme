@@ -60,6 +60,7 @@ export interface CashBasisReport {
   nonPnlMovementsLkr:string;
   unresolvedMovementsLkr:string;
   unresolvedEntryCount:number;
+  unknownAmountSourceCount:number;
   categoryTotals:CashBasisCategoryTotal[];
   breakdown:CashBasisPeriodBreakdown[];
   isCompleteForManagementCashBasis:boolean;
@@ -177,6 +178,8 @@ export function buildCashBasisManagementReport(
     period:ReportPeriod;
     periodKey:string;
     today:string;
+    /** Known but unreadable source entries. Never invent their amounts. */
+    pendingSourceRows?:readonly {occurredOn:string;reference:string}[];
   }
 ):CashBasisReport{
   const {lines,period,periodKey,today}=options;
@@ -185,6 +188,8 @@ export function buildCashBasisManagementReport(
   // Validate the entire unsaved ledger, not only rows in this report window.
   calculateDayBook({openingCashLkr:null,openingBankLkr:null,lines});
   const {from,to,end}=limits(period,periodKey,today);
+  if(options.pendingSourceRows!==undefined&&
+     !Array.isArray(options.pendingSourceRows))fail();
   let cashIn=0n,cashOut=0n,bankIn=0n,bankOut=0n;
   let externalIn=0n,externalOut=0n,opIn=0n,opOut=0n;
   let transfers=0n,nonPnl=0n,unresolved=0n,unresolvedCount=0;
@@ -240,6 +245,33 @@ export function buildCashBasisManagementReport(
     }
     periodBuckets.set(bucketKey,bucket);
   }
+  let unknownAmountSourceCount=0;
+  const seenSource=new Set<string>();
+  for(const unknown of options.pendingSourceRows??[]){
+    if(!unknown||!validDay(unknown.occurredOn)||
+       typeof unknown.reference!=="string"||
+       !/^[A-Za-z0-9/_-]{1,40}$/.test(unknown.reference))fail();
+    const identity=unknown.occurredOn+"|"+unknown.reference.toUpperCase();
+    if(seenSource.has(identity))fail();
+    seenSource.add(identity);
+    if(unknown.occurredOn<from||unknown.occurredOn>=to)continue;
+    // The user must enter and individually review a real corresponding
+    // voucher before this *source evidence gap* is considered resolved.
+    const resolved=lines.some(line=>
+      line.occurredOn===unknown.occurredOn&&
+      line.voucherRef.toUpperCase()===unknown.reference.toUpperCase()&&
+      line.classificationConfirmed===true&&
+      line.reportCode!=="UNCLASSIFIED"&&
+      line.reportCode!=="GRANT_NEEDS_REVIEW"
+    );
+    if(resolved)continue;
+    unknownAmountSourceCount++;unresolvedCount++;
+    const bucketKey=period==="YEARLY"?
+      unknown.occurredOn.slice(0,7):unknown.occurredOn;
+    const bucket=periodBuckets.get(bucketKey)??blank();
+    bucket.unresolved++;
+    periodBuckets.set(bucketKey,bucket);
+  }
   if(period==="YEARLY"){
     for(let m=1;m<=12;m++){
       const key=periodKey+"-"+String(m).padStart(2,"0");
@@ -275,6 +307,7 @@ export function buildCashBasisManagementReport(
     nonPnlMovementsLkr:amount(nonPnl),
     unresolvedMovementsLkr:amount(unresolved),
     unresolvedEntryCount:unresolvedCount,
+    unknownAmountSourceCount,
     categoryTotals,breakdown,
     isCompleteForManagementCashBasis:complete,
     status:complete?"MANAGEMENT_CASH_BASIS_DRAFT":"REVIEW_REQUIRED",
