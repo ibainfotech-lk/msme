@@ -276,7 +276,7 @@ export default function CoreCashbookScreen({
     {error&&<p role="alert" className="cashbook-error">{error}</p>}
     {notice&&<p role="status" className="cashbook-success">{notice}</p>}
     <p className="cashbook-notice">{t.noReport}</p>
-    {dayBookPreviewEnabled && <DailyBookPreviewPanel language={language} />}
+    {dayBookPreviewEnabled && <DailyBookPreviewPanel businessId={businessId} language={language} />}
     {invoiceUiEnabled && <InvoicePanel businessId={businessId} language={language} />}
     {reportsUiEnabled && <CashbookReportsPanel businessId={businessId} language={language} />}
     {taxReadinessUiEnabled && <TaxReadinessPanel businessId={businessId} language={language} />}
