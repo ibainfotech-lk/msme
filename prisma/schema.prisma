@@ -520,6 +520,8 @@ model User {
   reviewedTaxRuleSources TaxRuleSourceReview[]
   editedTaxpayerIntakeDrafts TaxpayerIntakeDraft[]
   changedTaxpayerIntakeAudits TaxpayerIntakeDraftAudit[]
+  createdDailyBookReviewDrafts DailyBookReviewDraft[] @relation("DailyBookReviewDraftCreator")
+  editedDailyBookReviewAudits DailyBookReviewAudit[] @relation("DailyBookReviewAuditEditor")
 
   @@map("users")
 }
@@ -549,6 +551,7 @@ model Business {
   legalAcceptances RegistrationLegalAcceptance[]
   identityOfferClaims IdentityOfferClaim[]
   taxpayerIntakeDrafts TaxpayerIntakeDraft[]
+  dailyBookReviewDrafts DailyBookReviewDraft[]
   verifiedIdentity VerifiedBusinessIdentity?
   introductoryTrialGrant IntroductoryTrialGrant?
   currentSubscription  BusinessSubscription?        @relation("CurrentBusinessSubscription", fields: [id, currentSubscriptionId], references: [businessId, id], onDelete: Restrict)
@@ -1166,4 +1169,59 @@ model OtpDispatchEvent {
   @@unique([dispatchId, eventType], map: "uq_otp_dispatch_event_once")
   @@index([dispatchId, createdAt], map: "idx_otp_dispatch_event_time")
   @@map("otp_dispatch_events")
+}
+
+
+/**
+ * F.17.6c — unposted, tenant-scoped transcription drafts.
+ * This is not the cash_transactions ledger and never approves P&L.
+ */
+enum DailyBookReviewStatus {
+  DRAFT
+}
+
+model DailyBookReviewDraft {
+  id String @id @db.Char(36)
+  businessId String @map("business_id") @db.Char(36)
+  createdByUserId String @map("created_by_user_id") @db.Char(36)
+  idempotencyKey String @map("idempotency_key") @db.VarChar(100)
+  requestSha256 String @map("request_sha256") @db.Char(64)
+  sourceLabel String @map("source_label") @db.VarChar(100)
+  openingCashLkr Decimal? @map("opening_cash_lkr") @db.Decimal(12,2)
+  openingBankLkr Decimal? @map("opening_bank_lkr") @db.Decimal(12,2)
+  entriesJson Json @map("entries_json")
+  reviewNotes String @default("") @map("review_notes") @db.VarChar(2000)
+  status DailyBookReviewStatus @default(DRAFT)
+  version Int @default(1) @db.UnsignedInt
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.DateTime(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict, map: "fk_daily_review_business")
+  createdBy User @relation("DailyBookReviewDraftCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, map: "fk_daily_review_creator")
+  audits DailyBookReviewAudit[]
+
+  @@unique([businessId, id], map: "uq_daily_review_business_id")
+  @@unique([businessId, idempotencyKey], map: "uq_daily_review_business_key")
+  @@index([businessId, updatedAt, id], map: "idx_daily_review_business_updated")
+  @@map("daily_book_review_drafts")
+}
+
+model DailyBookReviewAudit {
+  id String @id @db.Char(36)
+  businessId String @map("business_id") @db.Char(36)
+  draftId String @map("draft_id") @db.Char(36)
+  editedByUserId String @map("edited_by_user_id") @db.Char(36)
+  priorVersion Int @map("prior_version") @db.UnsignedInt
+  newVersion Int @map("new_version") @db.UnsignedInt
+  priorEntriesJson Json @map("prior_entries_json")
+  nextEntriesJson Json @map("next_entries_json")
+  reason String @db.VarChar(500)
+  editedAt DateTime @default(now()) @map("edited_at") @db.DateTime(3)
+
+  draft DailyBookReviewDraft @relation(fields: [businessId, draftId], references: [businessId, id], onDelete: Restrict, map: "fk_daily_review_audit_tenant")
+  editedBy User @relation("DailyBookReviewAuditEditor", fields: [editedByUserId], references: [id], onDelete: Restrict, map: "fk_daily_review_audit_editor")
+
+  @@unique([draftId, newVersion], map: "uq_daily_review_audit_revision")
+  @@index([businessId, draftId, newVersion], map: "idx_daily_review_audit_tenant")
+  @@map("daily_book_review_audits")
 }
