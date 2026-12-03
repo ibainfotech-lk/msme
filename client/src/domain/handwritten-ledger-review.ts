@@ -1,37 +1,26 @@
 /**
- * F.17.6b — human-review candidate transcription of the supplied one-page
- * 2026-12-01/02 handwritten ledger.
- *
- * THESE ARE NOT PROVEN TRANSACTIONS. No personal names are transcribed,
- * no amounts are posted automatically, no profit is derived from them.
- * The sheet is a user-supplied reference. All ambiguous descriptions and
- * 2026-12-02 figures are explicitly left unresolved.
+ * User-confirmed daily cash/bank calculation SAMPLE (upper table only).
+ * This is demonstration fixture data, never imported customer transactions.
+ * The separate handwritten salary-voucher illustration is OUT OF SCOPE.
+ * Example PR/PV numbers refer to ledger entries, not an automated voucher
+ * issuance or payroll submodule.
  */
 import type {ClassifiedDayBookLine} from "./daily-book-reports";
 
-export interface ScannedCandidate {
-  sourceRow:string;
-  occurredOn:string;
-  reference:string;
-  amountLkr:string|null;
-  suggestedDirection:string;
-  descriptionStatus:"UNREADABLE"|"PARTIALLY_LEGIBLE"|"LEGIBLE";
-  note:string;
-}
 const rows:readonly ClassifiedDayBookLine[]=[
-  {id:"scan-01",occurredOn:"2026-12-01",details:"Cash deposited into bank — verify description",
+  {id:"scan-01",occurredOn:"2026-12-01",details:"Cash deposited into bank (sample)",
     voucherRef:"",operation:"CASH_TO_BANK",amountLkr:"15000.00",
     treatment:"NON_PNL_PROVISIONAL",reportCode:"TRANSFER",
     classificationConfirmed:false},
-  {id:"scan-02",occurredOn:"2026-12-01",details:"Cash withdrawn from bank — verify description",
+  {id:"scan-02",occurredOn:"2026-12-01",details:"Cash withdrawn from bank (sample)",
     voucherRef:"",operation:"BANK_TO_CASH",amountLkr:"5000.00",
     treatment:"NON_PNL_PROVISIONAL",reportCode:"TRANSFER",
     classificationConfirmed:false},
-  {id:"scan-03",occurredOn:"2026-12-01",details:"PR001 — verify handwritten receipt description",
+  {id:"scan-03",occurredOn:"2026-12-01",details:"PR001 — sample receipt description",
     voucherRef:"PR001",operation:"CASH_RECEIPT",amountLkr:"3200.00",
     treatment:"REVIEW_REQUIRED",reportCode:"UNCLASSIFIED",
     classificationConfirmed:false},
-  {id:"scan-04",occurredOn:"2026-12-01",details:"PV001 — verify handwritten payment description",
+  {id:"scan-04",occurredOn:"2026-12-01",details:"PV001 — sample payment description",
     voucherRef:"PV001",operation:"CASH_PAYMENT",amountLkr:"6000.00",
     treatment:"REVIEW_REQUIRED",reportCode:"UNCLASSIFIED",
     classificationConfirmed:false},
@@ -39,7 +28,7 @@ const rows:readonly ClassifiedDayBookLine[]=[
     voucherRef:"PR002",operation:"CASH_RECEIPT",amountLkr:"5000.00",
     treatment:"REVIEW_REQUIRED",reportCode:"UNCLASSIFIED",
     classificationConfirmed:false},
-  {id:"scan-06",occurredOn:"2026-12-01",details:"Bank payment — voucher letters unclear (PV/RV002?)",
+  {id:"scan-06",occurredOn:"2026-12-01",details:"Bank payment (sample)",
     voucherRef:"",operation:"BANK_PAYMENT",amountLkr:"5000.00",
     treatment:"REVIEW_REQUIRED",reportCode:"UNCLASSIFIED",
     classificationConfirmed:false},
@@ -47,7 +36,7 @@ const rows:readonly ClassifiedDayBookLine[]=[
     voucherRef:"PR003",operation:"CASH_RECEIPT",amountLkr:"8000.00",
     treatment:"REVIEW_REQUIRED",reportCode:"UNCLASSIFIED",
     classificationConfirmed:false},
-  {id:"scan-08",occurredOn:"2026-12-01",details:"PV/RV003 — verify voucher and payment description",
+  {id:"scan-08",occurredOn:"2026-12-01",details:"PV/RV003 — sample payment; voucher reference optional",
     voucherRef:"",operation:"CASH_PAYMENT",amountLkr:"5500.00",
     treatment:"REVIEW_REQUIRED",reportCode:"UNCLASSIFIED",
     classificationConfirmed:false},
@@ -64,35 +53,13 @@ const rows:readonly ClassifiedDayBookLine[]=[
 export const handwrittenDailyBookReview={
   file:"CamScanner 03-12-2026 22.28.pdf",
   sourcePage:1,
-  transcriptionStatus:"NEEDS_OPERATOR_CONFIRMATION" as const,
+  sourcePurpose:"DAILY_BOOK_CALCULATION_EXAMPLE" as const,
+  exampleCalculationAccepted:true as const,
   openingCashCandidateLkr:"15000.00",
   openingBankCandidateLkr:"8000.00",
   firstDayCashClosingCandidateLkr:"9700.00",
   firstDayBankClosingCandidateLkr:"13000.00",
   firstDayLines:rows,
-  unresolvedLaterCandidates:[
-    {
-      sourceRow:"02 DEC PR005",occurredOn:"2026-12-02",
-      reference:"PR005",amountLkr:null,
-      suggestedDirection:"CASH_RECEIPT",
-      descriptionStatus:"PARTIALLY_LEGIBLE",
-      note:"Grant/donor-related wording may be present; digits cannot be reliably distinguished. Do not classify as revenue or import.",
-    },
-    {
-      sourceRow:"02 DEC PV005",occurredOn:"2026-12-02",
-      reference:"PV005",amountLkr:null,
-      suggestedDirection:"CASH_PAYMENT",
-      descriptionStatus:"UNREADABLE",
-      note:"Amount and description (possibly equipment/phone) are not clear. The apparent closing balance cannot independently establish either amount.",
-    },
-    {
-      sourceRow:"BOTTOM SALARY VOUCHER",occurredOn:"2026-12-02",
-      reference:"",amountLkr:null,
-      suggestedDirection:"PAYROLL_ALLOCATION_REVIEW",
-      descriptionStatus:"PARTIALLY_LEGIBLE",
-      note:"Salary advance and net-pay arithmetic appear in an illustration; do not assume gross/net pay amounts or automatically post as two expenses.",
-    },
-  ] satisfies readonly ScannedCandidate[],
   noRowsAutoPosted:true as const,
   noProfitLossAutogenerated:true as const,
 };
