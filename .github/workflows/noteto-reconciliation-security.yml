@@ -246,6 +246,9 @@ jobs:
       - name: Verify F17.5l CI-only ephemeral code handoff, hash match and no re-send
         run: node --import tsx --test server/tests/otp-ephemeral-handoff.mysql.integration.test.ts
 
+      - name: Verify F17.6c tenant-scoped draft save, read, audit and non-posting in disposable MySQL
+        run: node --import tsx --test server/tests/daily-book-review-draft.mysql.integration.test.ts
+
   client-build:
     name: React client TypeScript build
     runs-on: ubuntu-24.04
