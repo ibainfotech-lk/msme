@@ -193,6 +193,13 @@ export async function createDayBookPosting(input:CreateDayBookPostingInput):
   return inCashbookTransaction(async(con,at)=>{
     await authorizeCashbookOperation(con,input,"transactions.create",
       legs[0].direction==="INCOME"?"CREATE_INCOME":"CREATE_EXPENSE",at);
+    // A paired transfer has both inflow and outflow; require BOTH capabilities.
+    if(transferring){
+      await authorizeCashbookOperation(con,input,"transactions.create",
+        "CREATE_INCOME",at);
+      await authorizeCashbookOperation(con,input,"transactions.create",
+        "CREATE_EXPENSE",at);
+    }
     const [old]=await con.execute<ReceiptRow[]>(
       "SELECT cash_transaction_id,request_sha256 FROM cash_transaction_create_requests WHERE business_id=? AND idempotency_key=? FOR UPDATE",
       [input.businessId,input.idempotencyKey]
@@ -325,8 +332,6 @@ export async function getDayBookDailyReport(input:Ref&{
         reject("DAYBOOK_BROKEN_TRANSFER",409);
     }
     let cash=opening.cash,bank=opening.bank;
-    const totals=new Map<string,{cr:bigint;cp:bigint;br:bigint;bp:bigint;
-      transfer:bigint;unreviewed:number;opIn:bigint;opOut:bigint;}>();
     let opIncome=0n,opExpense=0n,incomplete=0;
     const reports:DayBookDayResult[]=[];
     const flush=(date:string|null,sub?:ReturnType<typeof newTotals>,
