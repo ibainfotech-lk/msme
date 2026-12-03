@@ -47,6 +47,7 @@ interface SubscriptionRow extends RowDataPacket {
 }
 interface PermissionRow extends RowDataPacket { allowed: number }
 interface EntryRow extends RowDataPacket {
+  entry_kind:string;
   id: string;
   created_at: Date;
   transaction_type: "INCOME" | "EXPENSE";
@@ -153,7 +154,7 @@ export async function editHistoricalCashEntry(
       [
         "SELECT id, transaction_type, amount_lkr, category, description,",
         "DATE_FORMAT(occurred_on, '%Y-%m-%d') AS occurred_on,",
-        "created_at, version FROM cash_transactions",
+        "created_at, version, entry_kind FROM cash_transactions",
         "WHERE id = ? AND business_id = ? FOR UPDATE",
       ].join(" "),
       [input.transactionId, input.businessId]
@@ -162,6 +163,10 @@ export async function editHistoricalCashEntry(
     if (!entry || !(entry.created_at instanceof Date) ||
         !Number.isFinite(entry.created_at.getTime())) {
       throw new HistoricalEntryEditError("EXISTING_ENTRY_NOT_FOUND", 404);
+    }
+    // F.17.6c: never edit a canonical bank entry or half of a transfer.
+    if (entry.entry_kind !== "LEGACY_UNREVIEWED") {
+      throw new HistoricalEntryEditError("DAYBOOK_DEDICATED_EDIT_REQUIRED", 409);
     }
     if (entry.version !== input.expectedVersion) {
       throw new HistoricalEntryEditError("ENTRY_VERSION_CONFLICT");
@@ -193,6 +198,7 @@ export async function editHistoricalCashEntry(
         "description = ?, occurred_on = ?, version = ?,",
         "updated_at = UTC_TIMESTAMP(3)",
         "WHERE id = ? AND business_id = ? AND version = ?",
+        "AND entry_kind='LEGACY_UNREVIEWED'",
       ].join(" "),
       [input.amountLkr, category, description, input.occurredOn, nextVersion,
        input.transactionId, input.businessId, input.expectedVersion]
