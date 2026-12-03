@@ -1,0 +1,23 @@
+/* F.17.6b: explicit private-test cash-basis management draft reporting. */
+.noteto-daybook-report { display: grid; gap: 12px; border-radius: 14px; padding: 16px; border: 1px solid #cbdcd2; background: #fcfefd; color: #164d4a; }
+.noteto-daybook-report h3, .noteto-daybook-report h4 { margin: 0; }
+.noteto-daybook-report p { margin: 0; line-height: 1.55; }
+.noteto-report-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.noteto-report-filters label { display: grid; gap: 7px; font-size: 13px; font-weight: 650; }
+.noteto-report-filters select, .noteto-report-filters input { min-width: 0; width: 100%; box-sizing: border-box; padding: 10px; background: #fff; color: #153f38; border: 1px solid #a7c8b8; border-radius: 8px; font: inherit; }
+.noteto-report-results { display: grid; gap: 12px; }
+.noteto-report-info, .noteto-report-review { padding: 11px 12px; border-radius: 9px; line-height: 1.5; }
+.noteto-report-info { border: 1px solid #b8ddc5; background: #f0f8f2; }
+.noteto-report-review { border: 1px solid #edcf95; background: #fff7e8; color: #704c17; }
+.noteto-report-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.noteto-report-stats p { padding: 11px; border-radius: 8px; background: #f2f8f5; font-size: 13px; }
+.noteto-report-stats .noteto-report-net { grid-column: 1/-1; font-size: 16px; font-weight: 700; }
+.noteto-report-table-scroller { width: 100%; overflow-x: auto; }
+.noteto-report-table-scroller table { border-collapse: collapse; min-width: 640px; width: 100%; background: #fff; font-size: 12px; }
+.noteto-report-table-scroller th, .noteto-report-table-scroller td { border: 1px solid #dce9e1; padding: 8px 10px; text-align: left; }
+.noteto-report-table-scroller th { background: #e9f4ed; }
+.noteto-daybook-report button { width: fit-content; }
+@media(max-width:700px){
+ .noteto-report-filters, .noteto-report-stats { grid-template-columns: 1fr; }
+ .noteto-report-stats .noteto-report-net { grid-column: 1; }
+}
