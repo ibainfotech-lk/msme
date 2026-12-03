@@ -158,7 +158,7 @@ function mapRow(row: EntryRow): CashEntry {
  * Always lock business BEFORE subscription and entry, as with existing
  * checkout and historical-edit services. No permission is accepted from UI.
  */
-async function authorize(
+export async function authorize(
   connection: PoolConnection,
   input: Ref,
   permission: "transactions.create" | "transactions.read" | "transactions.update",
