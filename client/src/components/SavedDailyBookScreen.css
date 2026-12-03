@@ -1,0 +1,30 @@
+/* F.17.6d — separate from legacy cash-only and handwritten example preview */
+.saved-daybook { display:grid; gap:18px; max-width:100%; color:#164d4a; }
+.saved-daybook h2,.saved-daybook h3 {margin:0;}
+.saved-daybook-heading,.saved-daybook-summary,.saved-daybook-history,.saved-daybook-form {
+  border:1px solid #d2e3d9; border-radius:14px; padding:18px; background:#fff;
+}
+.saved-daybook-heading {background:#f3f9f4;display:grid;gap:10px;}
+.saved-daybook-heading p,.saved-daybook-summary p,.saved-daybook-form p {margin:0;line-height:1.5;}
+.saved-daybook-warning {border-left:4px solid #b68b2a; background:#fff9ec; color:#785418; padding:10px 12px; border-radius:7px; line-height:1.6;}
+.saved-daybook-error {background:#fff0eb;color:#972f24;border-radius:8px;padding:12px;overflow-wrap:anywhere;}
+.saved-daybook-success {background:#edf8f1;color:#235d3f;border-radius:8px;padding:12px;overflow-wrap:anywhere;}
+.saved-daybook-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.saved-daybook-form h3,.saved-daybook-form p {grid-column:1/-1;}
+.saved-daybook-form label,.saved-daybook-toolbar label {display:grid;gap:7px;font-size:13px;font-weight:650;min-width:0;}
+.saved-daybook-form input:not([type="checkbox"]),.saved-daybook-form select,.saved-daybook-toolbar input {
+ border:1px solid #abcabe;border-radius:9px;padding:10px;min-width:0;width:100%;box-sizing:border-box;background:#fff;color:#164d4a;font:inherit;
+}
+.saved-daybook-form .saved-daybook-check {grid-column:1/-1;display:flex;gap:9px;align-items:start;line-height:1.5;font-weight:500;}
+.saved-daybook-check input[type="checkbox"] {width:20px;height:20px;flex:0 0 auto;margin:1px;}
+.saved-daybook-form button {width:fit-content;max-width:100%;grid-column:1/-1;}
+.saved-daybook button:disabled {opacity:.55;}
+.saved-daybook-toolbar {display:flex;gap:16px;align-items:end;flex-wrap:wrap;}
+.saved-daybook-toolbar button {width:fit-content;}
+.saved-daybook-summary,.saved-daybook-history {display:grid;gap:12px;}
+.saved-daybook-table {width:100%;overflow-x:auto;}
+.saved-daybook-table table {border-collapse:collapse;width:100%;min-width:650px;font-size:13px;}
+.saved-daybook-table th,.saved-daybook-table td {border:1px solid #deebe3;padding:9px 11px;text-align:left;vertical-align:top;overflow-wrap:anywhere;}
+.saved-daybook-table th {background:#eaf4ed;}
+.saved-daybook>button {width:fit-content;}
+@media(max-width:700px){.saved-daybook-form{grid-template-columns:1fr;padding:14px;}}
