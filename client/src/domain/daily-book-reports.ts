@@ -230,7 +230,7 @@ export function buildCashBasisManagementReport(
         categories.set(code,existing);
       }else if(
         code==="UNCLASSIFIED"||code==="GRANT_NEEDS_REVIEW"||
-        (isOperatingCode(code)&&line.classificationConfirmed!==true)||
+        line.classificationConfirmed!==true||
         line.treatment==="REVIEW_REQUIRED"
       ){
         unresolved+=money;unresolvedCount++;bucket.unresolved++;
