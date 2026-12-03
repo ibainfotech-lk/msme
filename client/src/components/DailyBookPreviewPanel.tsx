@@ -3,6 +3,7 @@ import type {FormEvent} from "react";
 import type {Language} from "../locales";
 import {
   accountingCodes,accountingDirection,recommendedTreatment,
+  isValidAccountingCode,
   type AccountingCode,type ClassifiedDayBookLine,
 } from "../domain/daily-book-reports";
 import {handwrittenDailyBookReview} from "../domain/handwritten-ledger-review";
@@ -10,7 +11,7 @@ import {accountingCodeLabel} from "../domain/accounting-code-labels";
 import DailyBookReportsPanel from "./DailyBookReportsPanel";
 import {
   calculateDayBook,
-  type DayBookOperation,
+  type DayBookLine,type DayBookOperation,
 } from "../domain/daily-book";
 import "./DailyBookPreviewPanel.css";
 
@@ -231,13 +232,15 @@ export default function DailyBookPreviewPanel({language}:Props){
       setError(t.invalid);
     }
   };
-  const selectForEdit=(row:ClassifiedDayBookLine)=>{
+  const selectForEdit=(row:DayBookLine)=>{
     setEditingId(row.id);
     setDraft({
       date:row.occurredOn,description:row.details,
       reference:row.voucherRef,amount:row.amountLkr,
-      operation:row.operation,reportCode:row.reportCode??
-        (isTransfer(row.operation)?"TRANSFER":"UNCLASSIFIED"),
+      operation:row.operation,
+      reportCode:isValidAccountingCode(row.reportCode)
+        ?row.reportCode
+        :(isTransfer(row.operation)?"TRANSFER":"UNCLASSIFIED"),
       classificationConfirmed:row.classificationConfirmed===true,
     });
     setNotice("");setError("");
