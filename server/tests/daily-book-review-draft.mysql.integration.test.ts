@@ -174,8 +174,13 @@ test("audited correction increases version and records prior/new evidence",async
   const changed=await updateDailyBookReviewDraft({
     ...f,draftId:initial.draftId,expectedVersion:1,
     reason:"Reviewed voucher description",
-    content:{...initial,sourceLabel:"Reviewed copy",
-      reviewNotes:"PV005 amount still requires original voucher"}
+    content:{
+      sourceLabel:"Reviewed copy",
+      openingCashLkr:initial.openingCashLkr,
+      openingBankLkr:initial.openingBankLkr,
+      lines:initial.lines,
+      reviewNotes:"PV005 amount still requires original voucher"
+    }
   });
   assert.equal(changed.version,2);
   assert.equal(changed.status,"DRAFT");
