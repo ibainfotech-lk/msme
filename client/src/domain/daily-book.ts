@@ -25,6 +25,9 @@ export interface DayBookInputLine {
   operation:DayBookOperation;
   amountLkr:string;
   treatment:DayBookTreatment;
+  /** Optional F.17.6b review metadata; not an approved accounting posting. */
+  reportCode?:string;
+  classificationConfirmed?:boolean;
 }
 export interface DayBookInput {
   openingCashLkr:string|null;
