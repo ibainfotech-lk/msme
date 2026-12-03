@@ -36,8 +36,8 @@ const dictionary={
     operating:"Operating receipt candidate",operatingOut:"Operating payment candidate",
     review:"Unclassified / review amount",transfer:"Internal transfer total",
     caveat:"Cash and bank totals are not bank-reconciled. These figures are not an approved Profit & Loss statement or tax estimate.",
-    reviewHelp:"Equipment, grants, advances, owner drawings and unusual salary vouchers may require an accountant's review. Do not classify them automatically.",
-    sourceHelp:"The handwritten scan is a design reference. Its unclear amounts have NOT been imported.",
+    reviewHelp:"Confirm accounting categories for equipment, grants, capital and loans. Separate manual documents are not maintained on this screen.",
+    sourceHelp:"The upper handwritten cash/bank table is a calculation EXAMPLE, not live business data.",
     negative:"Cash balance below zero — check your entries and opening balance.",
     invalid:"Check the date, amount and voucher number. Every voucher number must be unique.",
     saved:"Added locally to preview — NOT saved to your account.",
@@ -47,10 +47,10 @@ const dictionary={
     needsReview:"Accountant review required",transferCategory:"Internal transfer",
     unknown:"Unknown",
     accountingCode:"Accounting category",confirmClassification:"I reviewed this category for the cash-basis MANAGEMENT DRAFT (not a professional audit).",
-    classificationWarning:"Leave uncertain transactions unclassified. A salary advance, machine, grant or loan is not automatically operating profit or loss.",
-    loadScan:"Load 1 Dec scan as UNSAVED review draft",scanLoaded:"Unconfirmed scan entries loaded for review. No records were saved.",
+    classificationWarning:"Leave uncertain entries unclassified. Equipment, grants, loans and capital are not automatically operating profit or loss.",
+    loadScan:"Load 1 Dec daily-book EXAMPLE",scanLoaded:"Example entries loaded for calculation only. Nothing saved.",
     editEntry:"Review / edit",update:"Update unsaved entry",cancelEdit:"Cancel editing",reviewed:"Operator-reviewed",unreviewed:"Unreviewed",
-    unresolvedScan:"Other handwritten entries withheld from automatic import",
+    dailySummaries:"Daily opening, receipts, payments and closing balances",opening:"Opening",closing:"Closing",entries:"Entries",
   },
   ta:{
     title:"தினசரி காசு மற்றும் வங்கிக் கணக்குப் புத்தகம்",
@@ -70,8 +70,8 @@ const dictionary={
     operating:"வணிக வரவு (முன்கணிப்பு)",operatingOut:"வணிக செலவு (முன்கணிப்பு)",
     review:"மீளாய்வு தேவைப்படும் தொகை",transfer:"உள்ளக பணமாற்றம்",
     caveat:"இவை வங்கியுடன் ஒப்பாய்வு செய்யப்பட்ட இருப்புகள் அல்ல. அங்கீகரிக்கப்பட்ட இலாப–நட்ட அறிக்கையோ வரி மதிப்பீடோ அல்ல.",
-    reviewHelp:"உபகரணங்கள், மானியங்கள், முன்பணம், உரிமையாளர் எடுத்த பணம், சம்பள வவுச்சர் போன்றவை கணக்காளரின் சரிபார்ப்புக்கு உட்படலாம்.",
-    sourceHelp:"கையெழுத்துப் பக்கம் வடிவமைப்பு வழிகாட்டி மட்டுமே. தெளிவற்ற தொகைகள் தானாகச் சேர்க்கப்படவில்லை.",
+    reviewHelp:"உபகரணங்கள், மானியங்கள், முதலீடு, கடன் ஆகியவற்றின் வகையைச் சரிபார்க்கவும். தனியான கைமுறை ஆவணங்கள் இங்கு இடம்பெறாது.",
+    sourceHelp:"மேலுள்ள கையெழுத்துக் காசு/வங்கிக் கணக்கு ஒரு கணக்கீட்டு மாதிரி மட்டுமே; உண்மை வணிகப் பதிவல்ல.",
     negative:"காசு இருப்பு எதிர்மறையாக உள்ளது — பதிவைச் சரிபார்க்கவும்.",
     invalid:"தேதி, தொகை மற்றும் வவுச்சர் இலக்கத்தைச் சரிபார்க்கவும். ஒரே வவுச்சர் இலக்கத்தை மீண்டும் பயன்படுத்த வேண்டாம்.",
     saved:"முன்னோட்டத்தில் மட்டும் சேர்க்கப்பட்டது — கணக்கில் சேமிக்கப்படவில்லை.",
@@ -83,12 +83,12 @@ const dictionary={
     unknown:"தெரியவில்லை",
     accountingCode:"கணக்கியல் வகை",
     confirmClassification:"நிர்வாக வரைவு அறிக்கைக்காக இந்த வகையை நான் சரிபார்த்தேன் (தணிக்கை அல்ல).",
-    classificationWarning:"தெளிவற்ற பதிவுகளை வகைப்படுத்த வேண்டாம். சம்பள முன்பணம், இயந்திரம், மானியம், கடன் தானாக இலாபம்/செலவு அல்ல.",
-    loadScan:"டிசம்பர் 1 பதிவுகளைச் சேமிக்காத மீளாய்வுக்கு ஏற்று",
-    scanLoaded:"சரிபார்க்காத கையெழுத்துப் பதிவுகள் முன்னோட்டத்தில் மட்டும் சேர்க்கப்பட்டன.",
+    classificationWarning:"தெளிவற்ற பதிவுகளை வகைப்படுத்த வேண்டாம். இயந்திரம், மானியம், கடன், முதலீடு தானாக இலாபம்/செலவு அல்ல.",
+    loadScan:"டிசம்பர் 1 தினசரிக் கணக்கீட்டு மாதிரியை ஏற்று",
+    scanLoaded:"மாதிரிப் பதிவுகள் கணக்கீட்டிற்கு மட்டும் சேர்க்கப்பட்டன; சேமிக்கப்படவில்லை.",
     editEntry:"சரிபார்த்து திருத்து",update:"சேமிக்காத பதிவைத் திருத்து",
     cancelEdit:"திருத்தத்தை ரத்து செய்",reviewed:"வணிகரால் சரிபார்க்கப்பட்டது",unreviewed:"சரிபார்க்கப்படவில்லை",
-    unresolvedScan:"தெளிவில்லாத பிற பதிவுகள் தானாகச் சேர்க்கப்படவில்லை",
+    dailySummaries:"தினசரி ஆரம்ப இருப்பு, வரவு, செலவு, இறுதி இருப்பு",opening:"ஆரம்பம்",closing:"இறுதி",entries:"பதிவுகள்",
   },
   si:{
     title:"දෛනික මුදල් සහ බැංකු පොත",
@@ -108,8 +108,8 @@ const dictionary={
     operating:"ව්‍යාපාර ලැබීම් (තාවකාලික)",operatingOut:"ව්‍යාපාර ගෙවීම් (තාවකාලික)",
     review:"සමාලෝචනය අවශ්‍ය මුදල",transfer:"අභ්‍යන්තර මාරු",
     caveat:"බැංකු ශේෂය සමඟ සැසඳී නැත. මෙය අනුමත ලාභ අලාභ හෝ බදු වාර්තාවක් නොවේ.",
-    reviewHelp:"උපකරණ, ප්‍රදාන, අත්තිකාරම්, හිමිකරු ලබාගත් මුදල් සහ වැටුප් වවුචර ගණකාධිකාරී පරීක්ෂාවට යොමු කරන්න.",
-    sourceHelp:"අතින් ලියූ පිටුව සැලසුමට පමණයි. අපැහැදිලි අගයන් ඇතුළත් කර නැත.",
+    reviewHelp:"උපකරණ, ප්‍රදාන, ප්‍රාග්ධනය සහ ණය නිවැරදිව වර්ගීකරණය කරන්න. වෙනම ලේඛන මෙහි කළමනාකරණය නොවේ.",
+    sourceHelp:"ඉහළ මුදල්/බැංකු ලේඛනය ගණනය කිරීමේ උදාහරණයක් පමණි; සජීවී ව්‍යාපාර දත්ත නොවේ.",
     negative:"මුදල් ශේෂය ඍණ වේ — සටහන් පරීක්ෂා කරන්න.",
     invalid:"දිනය, මුදල සහ වවුචර අංකය පරීක්ෂා කරන්න.",
     saved:"පෙරදසුනට පමණක් එක් විය; සුරැකී නැත.",
@@ -121,13 +121,13 @@ const dictionary={
     unknown:"නොදනී",
     accountingCode:"ගිණුම් වර්ගය",
     confirmClassification:"මෙම කළමනාකරණ කෙටුම්පත සඳහා වර්ගීකරණය මා පරීක්ෂා කළෙමි (විගණනයක් නොවේ).",
-    classificationWarning:"අපැහැදිලි අයිතම තහවුරු කරන්න එපා. වැටුප් අත්තිකාරම්, උපකරණ, ප්‍රදාන සහ ණය ස්වයංක්‍රීයව ලාභ/අලාභ නොවේ.",
-    loadScan:"දෙසැම්බර් 1 සටහන් සුරැකීමකින් තොරව පරීක්ෂාවට එක් කරන්න",
-    scanLoaded:"තහවුරු නොකළ සටහන් පෙරදසුනට පමණක් එක් විය.",
+    classificationWarning:"අපැහැදිලි අයිතම තහවුරු කරන්න එපා. උපකරණ, ප්‍රදාන, ණය සහ ප්‍රාග්ධනය ස්වයංක්‍රීයව ලාභ/අලාභ නොවේ.",
+    loadScan:"දෙසැම්බර් 1 දෛනික ගණනය කිරීමේ උදාහරණය පෙන්වන්න",
+    scanLoaded:"උදාහරණ සටහන් ගණනය කිරීමට පමණක් එක් විය; සුරැකී නැත.",
     editEntry:"සංස්කරණය",update:"පෙරදසුන වෙනස් කරන්න",
     cancelEdit:"සංස්කරණය අවලංගු කරන්න",
     reviewed:"පරීක්ෂා කළ",unreviewed:"පරීක්ෂා නොකළ",
-    unresolvedScan:"අපැහැදිලි ඉතිරි සටහන් ස්වයංක්‍රීයව එක් කර නැත",
+    dailySummaries:"දෛනික ආරම්භක ශේෂය, ලැබීම්, ගෙවීම්, අවසාන ශේෂය",opening:"ආරම්භය",closing:"අවසානය",entries:"සටහන්",
   },
 } as const;
 
@@ -173,7 +173,6 @@ export default function DailyBookPreviewPanel({language}:Props){
   const [draft,setDraft]=useState<Draft>(blankDraft);
   const [lines,setLines]=useState<ClassifiedDayBookLine[]>([]);
   const [editingId,setEditingId]=useState<string|null>(null);
-  const [scanDraftLoaded,setScanDraftLoaded]=useState(false);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const result=useMemo(()=>{
@@ -248,7 +247,6 @@ export default function DailyBookPreviewPanel({language}:Props){
     setCashOpening(handwrittenDailyBookReview.openingCashCandidateLkr);
     setBankOpening(handwrittenDailyBookReview.openingBankCandidateLkr);
     setLines(handwrittenDailyBookReview.firstDayLines.map(row=>({...row})));
-    setScanDraftLoaded(true);
     setEditingId(null);setDraft(blankDraft());
     setNotice(t.scanLoaded);setError("");
   };
@@ -322,7 +320,6 @@ export default function DailyBookPreviewPanel({language}:Props){
         <button type="button" className="secondary-button" onClick={()=>{
           setLines([]);setCashOpening("");setBankOpening("");
           setEditingId(null);setDraft(blankDraft());
-          setScanDraftLoaded(false);
           setNotice("");setError("");
         }}>{t.clear}</button>
         <button type="button" className="secondary-button" disabled={lines.length>0}
@@ -383,6 +380,39 @@ export default function DailyBookPreviewPanel({language}:Props){
         </tfoot>}
       </table>
     </div>
+    {result.preview&&result.preview.dailySummaries.length>0&&
+      <div className="noteto-daybook-daily-rollover">
+        <h4>{t.dailySummaries}</h4>
+        <div className="noteto-daybook-table-scroll">
+          <table className="noteto-daybook-table">
+            <thead>
+              <tr>
+                <th rowSpan={2}>{t.date}</th><th rowSpan={2}>{t.entries}</th>
+                <th colSpan={4}>{t.cash}</th><th colSpan={4}>{t.bank}</th>
+                <th rowSpan={2}>{t.transfer}</th>
+              </tr>
+              <tr>
+                <th>{t.opening}</th><th>{t.received}</th><th>{t.paid}</th><th>{t.closing}</th>
+                <th>{t.opening}</th><th>{t.received}</th><th>{t.paid}</th><th>{t.closing}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.preview.dailySummaries.map(day=><tr key={day.date}>
+                <td>{day.date}</td><td>{day.entryCount}</td>
+                <td className="number">{display(day.openingCashLkr)}</td>
+                <td className="number">{display(day.cashReceivedLkr)}</td>
+                <td className="number">{display(day.cashPaidLkr)}</td>
+                <td className="number">{display(day.closingCashLkr)}</td>
+                <td className="number">{display(day.openingBankLkr)}</td>
+                <td className="number">{display(day.bankReceivedLkr)}</td>
+                <td className="number">{display(day.bankPaidLkr)}</td>
+                <td className="number">{display(day.closingBankLkr)}</td>
+                <td className="number">{display(day.transferAmountLkr)}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+      </div>}
     {result.preview&&<div className="noteto-daybook-summary">
       <p><strong>{t.closingCash}:</strong> {display(result.preview.totals.closingCashLkr)}</p>
       <p><strong>{t.closingBank}:</strong> {display(result.preview.totals.closingBankLkr)}</p>
@@ -396,17 +426,7 @@ export default function DailyBookPreviewPanel({language}:Props){
         {t.negative}
       </p>}
     </div>}
-    {lines.length>0&&<DailyBookReportsPanel language={language} lines={lines}
-      pendingSourceRows={scanDraftLoaded?
-        handwrittenDailyBookReview.unresolvedLaterCandidates
-          .filter(item=>item.reference!=="").map(item=>({
-            occurredOn:item.occurredOn,reference:item.reference
-          })):[]}/>} 
-    <div className="noteto-daybook-review-queue">
-      <strong>{t.unresolvedScan}</strong>
-      <ul>{handwrittenDailyBookReview.unresolvedLaterCandidates.map(item=>
-        <li key={item.sourceRow}>{item.sourceRow}: {item.note}</li>)}</ul>
-    </div>
+    {lines.length>0&&<DailyBookReportsPanel language={language} lines={lines}/>}
     <p className="noteto-daybook-warning">{t.caveat}</p>
     <p>{t.reviewHelp}</p>
     <p>{t.sourceHelp}</p>
