@@ -247,7 +247,7 @@ test("next-day report opening derives from persisted earlier transactions",async
   await createDayBookPosting(entry(f,"CASH_PAYMENT","100.00"));
   await createDayBookPosting(entry(f,"BANK_RECEIPT","500.00",{
     occurredOn:"2026-12-02",classification:"NON_PNL_PROVISIONAL",
-    classificationReviewed:true
+    category:"LOAN_RECEIPT",classificationReviewed:true
   }));
   const report=await getDayBookDailyReport({...f,from:"2026-12-02",through:"2026-12-02"});
   assert.equal(report.days[0]?.cashOpeningLkr,"14900.00");
@@ -285,6 +285,33 @@ test("business isolation and missing permissions block reading or writing",async
     ()=>getDayBookDailyReport({...x,from:"2026-12-01",through:"2026-12-01"}),
     error("CASHBOOK_PERMISSION_DENIED")
   );
+});
+test("reviewed category and direction must match or report stays unapproved",async()=>{
+  const f=await fixture();await opening(f);
+  await assert.rejects(
+    ()=>createDayBookPosting(entry(f,"CASH_RECEIPT","100.00",{
+      category:"UNCLASSIFIED",classification:"OPERATING_CANDIDATE",
+      classificationReviewed:true
+    })),
+    error("DAYBOOK_OPERATING_CATEGORY_MISMATCH")
+  );
+  await assert.rejects(
+    ()=>createDayBookPosting(entry(f,"BANK_RECEIPT","100.00",{
+      category:"RENT_EXPENSE",classification:"OPERATING_CANDIDATE",
+      classificationReviewed:true
+    })),
+    error("DAYBOOK_OPERATING_CATEGORY_MISMATCH")
+  );
+  await assert.rejects(
+    ()=>createDayBookPosting(entry(f,"BANK_RECEIPT","100.00",{
+      category:"GRANT_NEEDS_REVIEW",classification:"NON_PNL_PROVISIONAL",
+      classificationReviewed:true
+    })),
+    error("DAYBOOK_NON_PNL_CATEGORY_REVIEW_REQUIRED")
+  );
+  assert.equal(Number((await rows(
+    "SELECT COUNT(*) AS n FROM cash_transactions WHERE business_id=?",[f.businessId]
+  ))[0]?.n),0);
 });
 test("held and suspended businesses may not write",async()=>{
   for(const f of [await fixture({held:true}),await fixture({suspended:true})]){
