@@ -425,3 +425,56 @@ export async function getDayBookDailyReport(input:Ref&{
     };
   });
 }
+
+
+export interface StoredDayBookEntry{
+  id:string;
+  occurredOn:string;
+  account:Account;
+  direction:Direction;
+  kind:Kind;
+  amountLkr:string;
+  voucherReference:string|null;
+  transferGroupId:string|null;
+  category:string;
+  description:string;
+  classificationReviewed:boolean;
+}
+export async function listDayBookEntries(input:Ref&{from:string;through:string}):
+  Promise<{items:StoredDayBookEntry[];mode:"FULL";complete:true}>{
+  gate();checkIdentity(input);validateDay(input.from);validateDay(input.through);
+  if(input.from>input.through)reject("DAYBOOK_BAD_RANGE");
+  return inCashbookTransaction(async(con,at)=>{
+    await authorizeCashbookOperation(con,input,"transactions.read","VIEW_PREVIOUS_ENTRIES",at);
+    const [openings]=await con.execute<OpeningRow[]>(
+      "SELECT account,DATE_FORMAT(opening_on,'%Y-%m-%d') AS opening_on,amount_lkr FROM cash_book_openings WHERE business_id=?",
+      [input.businessId]
+    );
+    const opening=checkOpenings(openings);
+    if(input.from<opening.date)reject("DAYBOOK_REPORT_BEFORE_OPENING",409);
+    const [items]=await con.execute<CanonicalRow[]>(
+      [
+        "SELECT id,DATE_FORMAT(occurred_on,'%Y-%m-%d') AS occurred_on,",
+        "book_account,transaction_type,entry_kind,classification_reviewed,",
+        "amount_lkr,voucher_reference,transfer_group_id,category,description",
+        "FROM cash_transactions WHERE business_id=?",
+        "AND entry_kind<>'LEGACY_UNREVIEWED'",
+        "AND occurred_on>=? AND occurred_on<=?",
+        "ORDER BY occurred_on ASC,created_at ASC,id ASC LIMIT ?"
+      ].join(" "),[input.businessId,input.from,input.through,maxRows+1]
+    );
+    if(items.length>maxRows)reject("DAYBOOK_REPORT_LIMIT_EXCEEDED",409);
+    return {
+      items:items.map(row=>({
+        id:row.id,occurredOn:row.occurred_on,account:row.book_account,
+        direction:row.transaction_type,kind:row.entry_kind,
+        amountLkr:money(moneyCents(String(row.amount_lkr))),
+        voucherReference:row.voucher_reference,
+        transferGroupId:row.transfer_group_id,
+        category:row.category,description:row.description,
+        classificationReviewed:row.classification_reviewed===1,
+      })),
+      mode:"FULL" as const,complete:true as const
+    };
+  });
+}
