@@ -158,7 +158,7 @@ function mapRow(row: EntryRow): CashEntry {
  * Always lock business BEFORE subscription and entry, as with existing
  * checkout and historical-edit services. No permission is accepted from UI.
  */
-async function authorize(
+export async function authorizeCashbookOperation(
   connection: PoolConnection,
   input: Ref,
   permission: "transactions.create" | "transactions.read" | "transactions.update",
@@ -218,7 +218,7 @@ async function authorize(
     throw new CoreCashbookError(decision.code);
   }
 }
-async function inTransaction<T>(
+export async function inCashbookTransaction<T>(
   work: (connection: PoolConnection, now: Date) => Promise<T>,
   getConnection: ConnectionFactory
 ): Promise<T> {
@@ -254,9 +254,18 @@ export async function createCashEntry(
     transactionType: input.transactionType, ...fields,
     cashConfirmed: true,
   })).digest("hex");
-  return inTransaction(async (connection, at) => {
-    await authorize(connection, input, "transactions.create",
+  return inCashbookTransaction(async (connection, at) => {
+    await authorizeCashbookOperation(connection, input, "transactions.create",
       input.transactionType === "INCOME" ? "CREATE_INCOME" : "CREATE_EXPENSE", at);
+    // F.17.6c: Once both account openings are registered, the legacy
+    // cash-only API may no longer create unclassified rows into that book.
+    const [bookOpenings] = await connection.execute<RowDataPacket[]>(
+      "SELECT account FROM cash_book_openings WHERE business_id=?",
+      [input.businessId]
+    );
+    if (bookOpenings.length > 0) {
+      throw new CoreCashbookError("LEGACY_CASH_CREATE_DISABLED_FOR_DAYBOOK", 409);
+    }
     const [prior] = await connection.execute<CreateReceiptRow[]>(
       [
         "SELECT cash_transaction_id, request_sha256",
@@ -320,19 +329,22 @@ export async function updateActiveCashEntry(
     throw new CoreCashbookError("INVALID_CASH_EDIT", 400);
   }
   const fields = validateFields(input, new Date());
-  return inTransaction(async (connection, now) => {
-    await authorize(connection, input, "transactions.update", "EDIT_PREVIOUS_ENTRY", now);
+  return inCashbookTransaction(async (connection, now) => {
+    await authorizeCashbookOperation(connection, input, "transactions.update", "EDIT_PREVIOUS_ENTRY", now);
     const [entries] = await connection.execute<EntryRow[]>(
       [
         "SELECT id,transaction_type,amount_lkr,category,description,",
         "DATE_FORMAT(occurred_on,'%Y-%m-%d') AS occurred_on,created_at,",
-        "updated_at,version FROM cash_transactions",
+        "updated_at,version,entry_kind FROM cash_transactions",
         "WHERE id=? AND business_id=? FOR UPDATE",
       ].join(" "),
       [input.transactionId,input.businessId]
     );
     const before = entries[0];
     if (!before) throw new CoreCashbookError("CASH_ENTRY_NOT_FOUND", 404);
+    // Old editing endpoint must never modify a paired transfer leg.
+    if (String(before.entry_kind) !== "LEGACY_UNREVIEWED")
+      throw new CoreCashbookError("DAYBOOK_DEDICATED_EDIT_REQUIRED", 409);
     if (before.version !== input.expectedVersion) {
       throw new CoreCashbookError("CASH_ENTRY_VERSION_CONFLICT", 409);
     }
@@ -347,7 +359,7 @@ export async function updateActiveCashEntry(
       [
         "UPDATE cash_transactions SET amount_lkr=?,category=?,description=?,",
         "occurred_on=?,version=?,updated_at=UTC_TIMESTAMP(3)",
-        "WHERE id=? AND business_id=? AND version=?",
+        "WHERE id=? AND business_id=? AND version=? AND entry_kind='LEGACY_UNREVIEWED'",
       ].join(" "),
       [fields.amountLkr,fields.category,fields.description,fields.occurredOn,
        nextVersion,input.transactionId,input.businessId,input.expectedVersion]
@@ -390,8 +402,8 @@ export async function listActiveCashEntries(
         !validDate(input.cursor.occurredOn,new Date())))) {
     throw new CoreCashbookError("INVALID_CASHBOOK_PAGE",400);
   }
-  return inTransaction(async (connection,now) => {
-    await authorize(connection,input,"transactions.read","VIEW_PREVIOUS_ENTRIES",now);
+  return inCashbookTransaction(async (connection,now) => {
+    await authorizeCashbookOperation(connection,input,"transactions.read","VIEW_PREVIOUS_ENTRIES",now);
     const params: (string | number)[] = [input.businessId];
     let cursorFilter = "";
     if (input.cursor) {
@@ -404,7 +416,7 @@ export async function listActiveCashEntries(
         "SELECT id,transaction_type,amount_lkr,category,description,",
         "DATE_FORMAT(occurred_on,'%Y-%m-%d') AS occurred_on,",
         "created_at,updated_at,version FROM cash_transactions",
-        "WHERE business_id=?", cursorFilter,
+        "WHERE business_id=? AND entry_kind='LEGACY_UNREVIEWED'", cursorFilter,
         "ORDER BY occurred_on DESC,id DESC LIMIT ?",
       ].join(" "),params
     );
