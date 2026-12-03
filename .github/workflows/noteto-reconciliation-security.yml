@@ -93,6 +93,9 @@ jobs:
       - name: Verify F17.6d saved daily-book form classification and LKR contracts
         run: node --import tsx --test server/tests/saved-daybook-client.policy.test.ts
 
+      - name: Verify F17.6e persisted daily weekly monthly yearly report date boundaries and transfer-neutral rollups
+        run: node --import tsx --test server/tests/saved-daybook-periods.policy.test.ts
+
       - name: Verify F17.5f e-SMS offline payload and response contract
         run: node --import tsx --test server/tests/esms-offline-contract.adapter.test.ts
 
