@@ -1,5 +1,6 @@
 import {useMemo,useState} from "react";
 import type {Language} from "../locales";
+import {accountingCodeLabel} from "../domain/accounting-code-labels";
 import {
   buildCashBasisManagementReport,
   type ClassifiedDayBookLine,type ReportPeriod,
@@ -88,7 +89,7 @@ function csvField(value:string):string{
 export default function DailyBookReportsPanel({language,lines}:Props){
   const t=translations[language];
   const [period,setPeriod]=useState<ReportPeriod>("DAILY");
-  const [key,setKey]=useState(()=>todayColombo());
+  const [key,setKey]=useState(()=>lines[0]?.occurredOn??todayColombo());
   const today=todayColombo();
   const result=useMemo(()=>{
     try{
@@ -161,7 +162,7 @@ export default function DailyBookReportsPanel({language,lines}:Props){
             onChange={e=>setKey(e.target.value)}/>:
           <input type="date" max={today} value={key}
             onChange={e=>setKey(period==="WEEKLY"
-              ?weekMonday(e.target.value):e.target.value)}/>}
+              ?e.target.value?weekMonday(e.target.value):"":e.target.value)}/>}
       </label>
     </div>
     {result?<div className="noteto-report-results">
@@ -191,7 +192,7 @@ export default function DailyBookReportsPanel({language,lines}:Props){
         </tr></thead>
         <tbody>{result.categoryTotals.length?
           result.categoryTotals.map(v=><tr key={v.code}>
-            <td>{v.code.replace(/_/g," ")}</td>
+            <td>{accountingCodeLabel(v.code,language)}</td>
             <td>{v.amountLkr}</td><td>{v.entryCount}</td>
           </tr>):
           <tr><td colSpan={3}>{t.noCategory}</td></tr>}
