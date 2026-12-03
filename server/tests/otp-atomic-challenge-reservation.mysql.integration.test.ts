@@ -75,7 +75,7 @@ before(async()=>{
   const migrations=await rows(
     "SELECT COUNT(*) AS n FROM _prisma_migrations WHERE finished_at IS NOT NULL"
   );
-  assert.equal(Number(migrations[0]?.n),25);
+  assert.equal(Number(migrations[0]?.n), 26);
 });
 test("creates hashed challenge, dispatch and RESERVED event together",async()=>{
   const input=request();
