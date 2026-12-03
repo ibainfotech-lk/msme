@@ -7,7 +7,11 @@ import {
 } from "../domain/daily-book-reports";
 import "./DailyBookReportsPanel.css";
 
-interface Props{language:Language;lines:readonly ClassifiedDayBookLine[]}
+interface Props{
+  language:Language;
+  lines:readonly ClassifiedDayBookLine[];
+  pendingSourceRows?:readonly {occurredOn:string;reference:string}[];
+}
 const translations={
   en:{
     title:"Management reports (cash-basis DRAFT)",
@@ -19,7 +23,8 @@ const translations={
     cashIn:"Cash received",cashOut:"Cash paid",bankIn:"Bank received",bankOut:"Bank paid",
     outsideIn:"External receipts",outsideOut:"External payments",
     excluded:"Reviewed non-P&L movements",transfers:"Internal transfers",
-    unresolved:"Unresolved movements",count:"Entries needing review",
+    unresolved:"Unresolved known-amount movements",count:"Entries needing review",
+    missingSource:"Source entries with unreadable amounts",
     warning:"This report is INCOMPLETE. Unclassified, unclear or unreviewed receipts/payments have been omitted from the net candidate.",
     completed:"All included entries are classified by the operator. This is still a draft management cash-basis view, NOT audited Profit & Loss.",
     caveat:"Do not use this preview as statutory profit, taxable income or a bank-reconciled statement. Equipment, grants, loan principal and salary advances need separate accounting treatment.",
@@ -39,7 +44,8 @@ const translations={
     outsideIn:"வெளிப்புற வரவு",outsideOut:"வெளிப்புற செலவு",
     excluded:"மீளாய்வான P&L-க்கு அப்பாற்பட்ட பரிவர்த்தனைகள்",
     transfers:"உள்ளக பணமாற்றங்கள்",
-    unresolved:"மீளாய்வு தேவைப்படும் தொகை",count:"மீளாய்வு பதிவுகள்",
+    unresolved:"மீளாய்வு தேவைப்படும் அறியப்பட்ட தொகை",count:"மீளாய்வு பதிவுகள்",
+    missingSource:"தொகை தெளிவில்லாத மூலப் பதிவுகள்",
     warning:"இந்த அறிக்கை முழுமையற்றது. உறுதிப்படுத்தப்படாத பதிவுகள் இலாபக் கணக்கிலிருந்து நீக்கப்பட்டுள்ளன.",
     completed:"பதிவுகள் வணிகரால் வகைப்படுத்தப்பட்டுள்ளன. இது தணிக்கை செய்யப்பட்ட இலாப–நட்ட அறிக்கை அல்ல.",
     caveat:"இது சட்டபூர்வ இலாபம், வரிக்குரிய வருமானம் அல்லது வங்கி ஒப்பாய்வு அறிக்கை அல்ல. இயந்திரம், மானியம், கடன், சம்பள முன்பணம் தனித்த மதிப்பாய்வு தேவை.",
@@ -61,6 +67,7 @@ const translations={
     excluded:"ලාභ/අලාභයට අයත් නොවන වර්ගීකරණය කළ මුදල්",
     transfers:"අභ්‍යන්තර මාරු",unresolved:"සමාලෝචනයට ඉතිරි මුදල",
     count:"සමාලෝචනය අවශ්‍ය සටහන්",
+    missingSource:"මුදල අපැහැදිලි මූලාශ්‍ර සටහන්",
     warning:"වාර්තාව අසම්පූර්ණයි. තහවුරු නොකළ සටහන් ශුද්ධ අගයට ඇතුළත් කර නැත.",
     completed:"සටහන් වර්ගීකරණය කර ඇත. මෙය විගණනය කළ ලාභ අලාභ ප්‍රකාශයක් නොවේ.",
     caveat:"මෙය නීතිමය ලාභය, බදු වාර්තාව හෝ බැංකු සැසඳුමක් නොවේ. උපකරණ, ප්‍රදාන, ණය හා වැටුප් අත්තිකාරම් වෙනම සලකා බලන්න.",
@@ -86,7 +93,7 @@ function csvField(value:string):string{
   const safe=/^[=+@\t\r\n]/.test(value)?"'"+value:value;
   return '"'+safe.replace(/"/g,'""')+'"';
 }
-export default function DailyBookReportsPanel({language,lines}:Props){
+export default function DailyBookReportsPanel({language,lines,pendingSourceRows=[]}:Props){
   const t=translations[language];
   const [period,setPeriod]=useState<ReportPeriod>("DAILY");
   const [key,setKey]=useState(()=>lines[0]?.occurredOn??todayColombo());
@@ -94,10 +101,10 @@ export default function DailyBookReportsPanel({language,lines}:Props){
   const result=useMemo(()=>{
     try{
       return buildCashBasisManagementReport({
-        lines,period,periodKey:key,today,
+        lines,period,periodKey:key,today,pendingSourceRows,
       });
     }catch{return null;}
-  },[lines,period,key,today]);
+  },[lines,period,key,today,pendingSourceRows]);
   const changePeriod=(value:ReportPeriod)=>{
     setPeriod(value);
     setKey(value==="MONTHLY"?today.slice(0,7):
@@ -114,6 +121,7 @@ export default function DailyBookReportsPanel({language,lines}:Props){
       "PARTIAL net candidate",result.managementNetCandidateLkr,
       "Unresolved entries",String(result.unresolvedEntryCount),
       "Unresolved amount",result.unresolvedMovementsLkr,
+      "Unreadable source amounts count",String(result.unknownAmountSourceCount),
       "External receipts",result.externalReceiptsLkr,
       "External payments",result.externalPaymentsLkr,
       "Internal transfers",result.transfersLkr,
@@ -176,6 +184,7 @@ export default function DailyBookReportsPanel({language,lines}:Props){
         <p className="noteto-report-net"><strong>{t.net}:</strong> {result.managementNetCandidateLkr} LKR</p>
         <p><strong>{t.unresolved}:</strong> {result.unresolvedMovementsLkr} LKR</p>
         <p><strong>{t.count}:</strong> {result.unresolvedEntryCount}</p>
+        <p><strong>{t.missingSource}:</strong> {result.unknownAmountSourceCount}</p>
         <p><strong>{t.excluded}:</strong> {result.nonPnlMovementsLkr} LKR</p>
         <p><strong>{t.transfers}:</strong> {result.transfersLkr} LKR</p>
         <p><strong>{t.outsideIn}:</strong> {result.externalReceiptsLkr} LKR</p>
