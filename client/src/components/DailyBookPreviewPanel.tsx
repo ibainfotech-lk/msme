@@ -173,6 +173,7 @@ export default function DailyBookPreviewPanel({language}:Props){
   const [draft,setDraft]=useState<Draft>(blankDraft);
   const [lines,setLines]=useState<ClassifiedDayBookLine[]>([]);
   const [editingId,setEditingId]=useState<string|null>(null);
+  const [scanDraftLoaded,setScanDraftLoaded]=useState(false);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const result=useMemo(()=>{
@@ -247,6 +248,7 @@ export default function DailyBookPreviewPanel({language}:Props){
     setCashOpening(handwrittenDailyBookReview.openingCashCandidateLkr);
     setBankOpening(handwrittenDailyBookReview.openingBankCandidateLkr);
     setLines(handwrittenDailyBookReview.firstDayLines.map(row=>({...row})));
+    setScanDraftLoaded(true);
     setEditingId(null);setDraft(blankDraft());
     setNotice(t.scanLoaded);setError("");
   };
@@ -320,6 +322,7 @@ export default function DailyBookPreviewPanel({language}:Props){
         <button type="button" className="secondary-button" onClick={()=>{
           setLines([]);setCashOpening("");setBankOpening("");
           setEditingId(null);setDraft(blankDraft());
+          setScanDraftLoaded(false);
           setNotice("");setError("");
         }}>{t.clear}</button>
         <button type="button" className="secondary-button" disabled={lines.length>0}
@@ -393,7 +396,12 @@ export default function DailyBookPreviewPanel({language}:Props){
         {t.negative}
       </p>}
     </div>}
-    {lines.length>0&&<DailyBookReportsPanel language={language} lines={lines}/>}
+    {lines.length>0&&<DailyBookReportsPanel language={language} lines={lines}
+      pendingSourceRows={scanDraftLoaded?
+        handwrittenDailyBookReview.unresolvedLaterCandidates
+          .filter(item=>item.reference!=="").map(item=>({
+            occurredOn:item.occurredOn,reference:item.reference
+          })):[]}/>} 
     <div className="noteto-daybook-review-queue">
       <strong>{t.unresolvedScan}</strong>
       <ul>{handwrittenDailyBookReview.unresolvedLaterCandidates.map(item=>
