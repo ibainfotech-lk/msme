@@ -81,6 +81,7 @@ interface SubscriptionRow extends RowDataPacket {
 }
 interface PermissionRow extends RowDataPacket { allowed: number }
 interface EntryRow extends RowDataPacket {
+  entry_kind?: string;
   id: string;
   transaction_type: EntryType;
   amount_lkr: string;
