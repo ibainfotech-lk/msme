@@ -4,7 +4,7 @@ import {requireAuth} from "../../middleware/auth.middleware";
 import {requireCheckoutOrigin} from "../../middleware/checkout-origin.middleware";
 import {CoreCashbookError} from "./core-cashbook.service";
 import {
-  configureDayBookOpenings,createDayBookPosting,getDayBookDailyReport
+  configureDayBookOpenings,createDayBookPosting,getDayBookDailyReport,listDayBookEntries
 } from "./canonical-daybook.service";
 
 /**
@@ -83,6 +83,20 @@ router.post("/businesses/:businessId/entries",requireCheckoutOrigin,
     }catch(e){fail(e,res,next);}
   }
 );
+router.get("/businesses/:businessId/entries",async(req,res,next)=>{
+  const p=params.safeParse(req.params),q=query.safeParse(req.query);
+  if(!p.success||!q.success){
+    res.status(400).json({success:false,code:"DAYBOOK_BAD_RANGE"});
+    return;
+  }
+  try{
+    const result=await listDayBookEntries({
+      businessId:p.data.businessId,userId:req.session.userId!,...q.data,
+    });
+    res.set("Cache-Control","private, no-store");
+    res.status(200).json({success:true,...result});
+  }catch(e){fail(e,res,next);}
+});
 router.get("/businesses/:businessId/daily",async(req,res,next)=>{
   const p=params.safeParse(req.params),q=query.safeParse(req.query);
   if(!p.success||!q.success){
