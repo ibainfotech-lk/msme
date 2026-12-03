@@ -5,6 +5,8 @@ import {
   calculateDayBook,DayBookPreviewError,
   type DayBookInputLine,type DayBookOperation,type DayBookTreatment,
 } from "../domain/daily-book";
+import {calculateDraftBookReports} from "../domain/daily-book-reports";
+import DraftCashbookReportsPanel from "./DraftCashbookReportsPanel";
 import "./DailyBookPreviewPanel.css";
 
 interface Props { language:Language }
@@ -167,6 +169,14 @@ export default function DailyBookPreviewPanel({language}:Props){
       return {preview:null,invalid:true};
     }
   },[cashOpening,bankOpening,lines]);
+  const report=useMemo(()=>{
+    if(result.invalid||!result.preview)return null;
+    return calculateDraftBookReports({
+      openingCashLkr:cashOpening.trim()===""?null:normalize(cashOpening,true),
+      openingBankLkr:bankOpening.trim()===""?null:normalize(bankOpening,true),
+      lines
+    });
+  },[cashOpening,bankOpening,lines,result.invalid,result.preview]);
   const add=(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setError("");setNotice("");
     const amountLkr=normalize(draft.amount,false);
@@ -300,6 +310,7 @@ export default function DailyBookPreviewPanel({language}:Props){
         {t.negative}
       </p>}
     </div>}
+    {report&&<DraftCashbookReportsPanel language={language} report={report} />}
     <p className="noteto-daybook-warning">{t.caveat}</p>
     <p>{t.reviewHelp}</p>
     <p>{t.sourceHelp}</p>
