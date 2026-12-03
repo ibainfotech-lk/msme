@@ -24,3 +24,25 @@
   .noteto-daybook-preview { padding: 12px; }
   .noteto-daybook-openings, .noteto-daybook-entry, .noteto-daybook-summary { grid-template-columns: 1fr; }
 }
+
+/* F.17.6b classification review and draft report helpers. */
+.noteto-daybook-entry .noteto-daybook-confirm {
+  grid-column: 1 / -1; display:flex; flex-direction:row; align-items:flex-start;
+  gap:10px; line-height:1.5; font-weight:500;
+}
+.noteto-daybook-confirm input[type="checkbox"] {
+  flex:0 0 19px; width:19px; height:19px; margin-top:2px;
+}
+.noteto-daybook-review-hint {
+  grid-column:1 / -1; border-radius:9px; padding:10px 12px;
+  background:#fff7e9; color:#72532a; font-size:13px;
+}
+.noteto-daybook-review-queue {
+  border:1px dashed #d2b783; background:#fffcf2;
+  padding:13px; border-radius:11px;
+  font-size:13px; line-height:1.55;
+}
+.noteto-daybook-review-queue ul { margin:8px 0 0; padding-left:20px; }
+.noteto-daybook-review-queue li { margin:5px 0; overflow-wrap:anywhere; }
+.noteto-daybook-table td small { display:block; font-size:11px; margin-top:5px; color:#795d26; }
+.noteto-daybook-table td button { margin:2px; white-space:nowrap; }
