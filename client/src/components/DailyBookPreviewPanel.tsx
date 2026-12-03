@@ -9,7 +9,7 @@ import {handwrittenDailyBookReview} from "../domain/handwritten-ledger-review";
 import DailyBookReportsPanel from "./DailyBookReportsPanel";
 import {
   calculateDayBook,DayBookPreviewError,
-  type DayBookInputLine,type DayBookOperation,
+  type DayBookOperation,
 } from "../domain/daily-book";
 import "./DailyBookPreviewPanel.css";
 
@@ -164,12 +164,6 @@ function operationLabel(op:DayBookOperation,t:typeof dictionary["en"]|typeof dic
     CASH_TO_BANK:t.toBank,BANK_TO_CASH:t.toCash
   };
   return names[op];
-}
-function treatmentLabel(kind:DayBookInputLine["treatment"]|"TRANSFER",
-  t:typeof dictionary["en"]|typeof dictionary["ta"]|typeof dictionary["si"]){
-  return kind==="TRANSFER"?t.transferCategory:
-    kind==="OPERATING_CANDIDATE"?t.operatingCategory:
-    kind==="NON_PNL_PROVISIONAL"?t.nonPnl:t.needsReview;
 }
 export default function DailyBookPreviewPanel({language}:Props){
   const t=dictionary[language];
