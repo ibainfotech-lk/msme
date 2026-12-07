@@ -9,6 +9,10 @@ import {
   listDayBookEntries,
   type CreateDayBookPostingInput,
 } from "../src/modules/transactions/canonical-daybook.service";
+import {issueInvoice,InvoiceIssueError} from "../src/modules/invoices/invoice-issuance.service";
+import {
+  recordInvoiceCollection,getMonthlyInvoiceCollections
+} from "../src/modules/invoices/invoice-cash-link.service";
 import {createCashEntry,updateActiveCashEntry,listActiveCashEntries,
   CoreCashbookError} from "../src/modules/transactions/core-cashbook.service";
 
@@ -23,6 +27,8 @@ const disposable=process.env.CI==="true"&&
 if(!disposable)throw Error("STOP: F17.6c integration requires disposable GitHub CI MySQL");
 process.env.NOTETO_F17_BOOKKEEPING_ENABLED="true";
 process.env.NOTETO_F17_DAYBOOK_PERSIST_ENABLED="true";
+process.env.NOTETO_F17_INVOICING_ENABLED="true";
+process.env.NOTETO_F17_INVOICE_COLLECTION_LINK_ENABLED="true";
 const db=mysql.createPool({host:"127.0.0.1",port:3307,database:"noteto_dev",
   user:"noteto_services",password:"ci_dummy_unused_password",
   timezone:"Z",decimalNumbers:false,connectionLimit:8});
@@ -42,8 +48,9 @@ before(async()=>{
   assert.match(String((await rows("SELECT VERSION() AS token"))[0]?.token),/^8\.4\./);
   assert.equal(Number((await rows(
     "SELECT COUNT(*) AS n FROM _prisma_migrations WHERE finished_at IS NOT NULL"
-  ))[0]?.n),26);
-  for(const permission of ["transactions.create","transactions.read","transactions.update"]){
+  ))[0]?.n),27);
+  for(const permission of ["transactions.create","transactions.read","transactions.update",
+    "invoices.create","invoices.read"]){
     await db.execute(
       "INSERT INTO permissions(id,\`key\`,description) VALUES(?,?,?) ON DUPLICATE KEY UPDATE \`key\`=\`key\`",
       [uid(),permission,"F17.6c disposable"]
@@ -328,6 +335,131 @@ test("held and suspended businesses may not write",async()=>{
       return true;
     });
   }
+});
+
+function colomboDay():string{
+  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Colombo",
+    year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const at=(key:string)=>parts.find(p=>p.type===key)?.value??"";
+  return at("year")+"-"+at("month")+"-"+at("day");
+}
+async function makeInvoice(f:Fixture){
+  return issueInvoice({
+    ...f,customerName:"Synthetic Bakery",
+    customerEmail:null,notes:"CI fixture only",
+    lines:[{description:"Test sale",quantity:"1.00",unitPriceLkr:"550.00"}],
+    idempotencyKey:"invoice-ci-"+uid()
+  });
+}
+test("30 issued invoices use quota but do not create 30 cashbook receipts",async()=>{
+  const f=await fixture({permissions:[
+    "transactions.create","transactions.read","invoices.create","invoices.read"
+  ]});
+  await opening(f);
+  const invoices=[];
+  for(let i=0;i<30;i++)invoices.push(await makeInvoice(f));
+  assert.equal(invoices[27].quota.warningAt28,true);
+  assert.equal(invoices[29].quota.remaining,0);
+  await assert.rejects(()=>makeInvoice(f),(e:unknown)=>{
+    assert.ok(e instanceof InvoiceIssueError);
+    assert.equal(e.code,"INVOICE_MONTHLY_LIMIT_REACHED");
+    return true;
+  });
+  const month=colomboDay().slice(0,7);
+  const snapshot=await getMonthlyInvoiceCollections({...f,month});
+  assert.equal(snapshot.used,30);
+  assert.equal(snapshot.limit,30);
+  assert.equal(snapshot.remainingSlots,0);
+  assert.equal(snapshot.totalInvoicedLkr,"16500.00");
+  assert.equal(snapshot.totalCollectedLkr,"0.00");
+  assert.equal(snapshot.totalOutstandingLkr,"16500.00");
+  assert.equal(snapshot.invoices.every(row=>row.collectionStatus==="UNPAID"),true);
+  assert.equal(Number((await rows(
+    "SELECT COUNT(*) AS n FROM cash_transactions WHERE business_id=?",
+    [f.businessId]))[0]?.n),0);
+  const first=invoices[0];
+  const firstCollection={
+    ...f,invoiceId:first.id,occurredOn:colomboDay(),
+    account:"CASH" as const,amountLkr:"200.00",
+    voucherReference:"PR_INVOICE_001",
+    cashConfirmed:true as const,idempotencyKey:"invoice-collection-ci-"+uid()
+  };
+  const a=await recordInvoiceCollection(firstCollection);
+  assert.equal(a.created,true);
+  assert.equal(a.paidLkr,"200.00");
+  assert.equal(a.remainingLkr,"350.00");
+  assert.equal(a.fullyPaid,false);
+  const replay=await recordInvoiceCollection(firstCollection);
+  assert.equal(replay.replayed,true);
+  assert.equal(replay.cashTransactionId,a.cashTransactionId);
+  await assert.rejects(
+    ()=>recordInvoiceCollection({...firstCollection,amountLkr:"201.00"}),
+    error("INVOICE_CASH_IDEMPOTENCY_CONFLICT"));
+  await assert.rejects(()=>recordInvoiceCollection({
+    ...firstCollection,amountLkr:"351.00",
+    idempotencyKey:"invoice-collection-ci-"+uid()
+  }),error("INVOICE_CASH_OVERPAYMENT"));
+  const b=await recordInvoiceCollection({
+    ...firstCollection,account:"BANK",amountLkr:"350.00",
+    voucherReference:"PR_INVOICE_002",
+    idempotencyKey:"invoice-collection-ci-"+uid()
+  });
+  assert.equal(b.paidLkr,"550.00");
+  assert.equal(b.remainingLkr,"0.00");
+  assert.equal(b.fullyPaid,true);
+  const paidOverview=await getMonthlyInvoiceCollections({...f,month});
+  assert.equal(paidOverview.used,30);
+  assert.equal(paidOverview.remainingSlots,0);
+  assert.equal(paidOverview.totalCollectedLkr,"550.00");
+  assert.equal(paidOverview.totalOutstandingLkr,"15950.00");
+  assert.equal(paidOverview.invoices.filter(row=>row.collectionStatus==="PAID").length,1);
+  const cash=await getDayBookDailyReport({...f,from:colomboDay(),through:colomboDay()});
+  assert.equal(cash.days[0].cashReceivedLkr,"200.00");
+  assert.equal(cash.days[0].bankReceivedLkr,"350.00");
+  assert.equal(cash.includedOperatingReceiptsLkr,"550.00");
+  assert.equal(cash.draftManagementNetLkr,"550.00");
+  assert.equal(Number((await rows(
+    "SELECT COUNT(*) AS n FROM sales_invoice_cash_allocations WHERE business_id=?",
+    [f.businessId]))[0]?.n),2);
+  assert.equal(Number((await rows(
+    "SELECT COUNT(*) AS n FROM cash_transactions WHERE business_id=?",
+    [f.businessId]))[0]?.n),2);
+});
+test("cross-business invoice, permissions, pre-invoice receipt and closed feature fail safely",async()=>{
+  const allowed=["transactions.create","transactions.read","invoices.create","invoices.read"];
+  const f=await fixture({permissions:allowed}),other=await fixture({permissions:allowed});
+  await opening(f);await opening(other);
+  const invoice=await makeInvoice(f);
+  const base={
+    ...f,invoiceId:invoice.id,occurredOn:colomboDay(),account:"BANK" as const,
+    amountLkr:"100.00",cashConfirmed:true as const,
+    idempotencyKey:"invoice-ci-collection-"+uid(),voucherReference:null
+  };
+  await assert.rejects(()=>recordInvoiceCollection({...base,businessId:other.businessId,
+    userId:other.userId}),error("INVOICE_CASH_INVOICE_NOT_FOUND"));
+  const noInvoiceRead=await fixture({permissions:["transactions.create","transactions.read"]});
+  await opening(noInvoiceRead);
+  await assert.rejects(()=>getMonthlyInvoiceCollections({
+    ...noInvoiceRead,month:colomboDay().slice(0,7)
+  }),error("INVOICE_CASH_PERMISSION_DENIED"));
+  await assert.rejects(()=>recordInvoiceCollection({
+    ...noInvoiceRead,invoiceId:invoice.id
+  }),error("INVOICE_CASH_PERMISSION_DENIED"));
+  const startDay="2026-12-01";
+  if(colomboDay()>startDay){
+    await assert.rejects(()=>recordInvoiceCollection({
+      ...base,occurredOn:startDay
+    }),error("INVOICE_CASH_BEFORE_ISSUE_DATE"));
+  }
+  const before=process.env.NOTETO_F17_INVOICE_COLLECTION_LINK_ENABLED;
+  try{
+    process.env.NOTETO_F17_INVOICE_COLLECTION_LINK_ENABLED="false";
+    await assert.rejects(()=>recordInvoiceCollection(base),
+      error("INVOICE_CASH_LINK_DISABLED"));
+  }finally{process.env.NOTETO_F17_INVOICE_COLLECTION_LINK_ENABLED=before;}
+  assert.equal(Number((await rows(
+    "SELECT COUNT(*) AS n FROM sales_invoice_cash_allocations WHERE business_id=?",
+    [f.businessId]))[0]?.n),0);
 });
 test("feature switch fails closed before writing and is independent of SMS",async()=>{
   const f=await fixture();
