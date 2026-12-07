@@ -254,7 +254,7 @@ export async function getMonthlyInvoiceCollections(input:Actor&{month:string}):
         "FROM sales_invoices si LEFT JOIN sales_invoice_cash_allocations a",
         "ON a.business_id=si.business_id AND a.invoice_id=si.id",
         "WHERE si.business_id=? AND si.billing_month=?",
-        "GROUP BY si.id,si.invoice_number,si.issued_on,si.customer_name,si.total_lkr",
+        "GROUP BY si.id,si.invoice_number,si.invoice_sequence,si.issued_on,si.customer_name,si.total_lkr",
         "ORDER BY si.invoice_sequence ASC,si.id ASC LIMIT 31"
       ].join(" "),[input.businessId,input.month+"-01"]
     );
