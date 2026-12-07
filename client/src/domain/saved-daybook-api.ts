@@ -51,6 +51,30 @@ export interface SaveResponse{
 export interface OpeningResponse extends OpeningInput{
   created:boolean;
 }
+/** Invoice issuance consumes a monthly slot but is not a cash receipt. */
+export interface InvoiceCashOverview{
+  month:string;limit:number;used:number;remainingSlots:number;
+  warningAt28:boolean;totalInvoicedLkr:string;totalCollectedLkr:string;
+  totalOutstandingLkr:string;cashPostingFromIssuance:false;
+  source:"CANONICAL_LEDGER_ALLOCATIONS";
+  invoices:Array<{
+    invoiceId:string;invoiceNumber:string;issuedOn:string;customerName:string;
+    totalLkr:string;paidLkr:string;remainingLkr:string;
+    collectionStatus:"UNPAID"|"PARTIALLY_PAID"|"PAID";
+  }>;
+}
+export interface InvoiceCollectionInput{
+  invoiceId:string;occurredOn:string;account:"CASH"|"BANK";
+  amountLkr:string;voucherReference:string|null;
+  idempotencyKey:string;cashConfirmed:true;
+}
+export interface InvoiceCollectionResponse{
+  created:boolean;replayed:boolean;invoiceId:string;
+  cashTransactionId:string;invoiceNumber:string;account:"CASH"|"BANK";
+  paidLkr:string;remainingLkr:string;fullyPaid:boolean;
+  source:"OPERATOR_CONFIRMED";invoiceIssuedNoCash:true;
+}
+
 export class DayBookApiError extends Error{
   readonly code:string;readonly status:number;
   constructor(code:string,status:number){
@@ -140,5 +164,14 @@ export const savedDailyBookApi={
     request<DailyReport>(
       root(businessId)+"/daily?"+
         new URLSearchParams({from,through}).toString(),"GET"
+    ),
+  invoiceCollections:(businessId:string,month:string)=>
+    request<InvoiceCashOverview>(
+      root(businessId)+"/invoice-collections?"+
+        new URLSearchParams({month}).toString(),"GET"
+    ),
+  recordInvoiceCollection:(businessId:string,data:InvoiceCollectionInput)=>
+    request<InvoiceCollectionResponse>(
+      root(businessId)+"/invoice-collections","POST",data
     ),
 };
