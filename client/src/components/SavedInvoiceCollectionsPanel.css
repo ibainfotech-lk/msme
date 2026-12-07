@@ -1,0 +1,24 @@
+/* Private-development-only invoice-to-cashbook collection panel */
+.invoice-cash-panel{display:grid;gap:13px;border:1px solid #c8e1d3;border-radius:14px;padding:18px;background:#fff;color:#174b42;}
+.invoice-cash-panel h3,.invoice-cash-panel h4,.invoice-cash-panel p{margin:0;}
+.invoice-cash-panel p{line-height:1.5;}
+.invoice-cash-notice{background:#fff8e8;border-left:3px solid #b68b37;padding:10px;border-radius:7px;}
+.invoice-cash-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;}
+.invoice-cash-toolbar label,.invoice-cash-form label{display:grid;gap:7px;font-size:13px;font-weight:650;min-width:0;}
+.invoice-cash-panel input:not([type="checkbox"]),.invoice-cash-panel select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #b7d1c4;border-radius:9px;padding:10px;background:white;color:#174b42;font:inherit;}
+.invoice-cash-panel button{width:fit-content;}
+.invoice-cash-panel button:disabled{opacity:.55;}
+.invoice-cash-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}
+.invoice-cash-summary p{border:1px solid #dfebdf;padding:10px;border-radius:9px;}
+.invoice-cash-scroll{overflow-x:auto;max-width:100%;}
+.invoice-cash-scroll table{border-collapse:collapse;min-width:740px;width:100%;font-size:13px;}
+.invoice-cash-scroll th,.invoice-cash-scroll td{padding:9px;border:1px solid #e0ebe4;vertical-align:top;text-align:left;}
+.invoice-cash-scroll th{background:#eef6f0;}
+.invoice-cash-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid #e5eee7;padding-top:16px;}
+.invoice-cash-form h4,.invoice-cash-form .invoice-cash-check{grid-column:1/-1;}
+.invoice-cash-form .invoice-cash-check{display:flex;align-items:start;gap:10px;font-weight:500;line-height:1.5;}
+.invoice-cash-form .invoice-cash-check input{width:20px;height:20px;flex:none;}
+.invoice-cash-form button{grid-column:1/-1;}
+.invoice-cash-error{background:#fff0ea;color:#9c3024;border-radius:8px;padding:12px;overflow-wrap:anywhere;}
+.invoice-cash-success{background:#edf8f1;color:#25623a;border-radius:8px;padding:12px;}
+@media(max-width:680px){.invoice-cash-panel{padding:13px;}.invoice-cash-form{grid-template-columns:1fr;}}
