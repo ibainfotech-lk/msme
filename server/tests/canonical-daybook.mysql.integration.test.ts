@@ -418,6 +418,10 @@ test("30 issued invoices use quota but do not create 30 cashbook receipts",async
   assert.equal(cash.days[0].bankReceivedLkr,"350.00");
   assert.equal(cash.includedOperatingReceiptsLkr,"550.00");
   assert.equal(cash.draftManagementNetLkr,"550.00");
+  const saved=await listDayBookEntries({...f,from:colomboDay(),through:colomboDay()});
+  assert.equal(saved.items.length,2);
+  assert.ok(saved.items.every(row=>row.invoiceId===first.id));
+  assert.ok(saved.items.every(row=>row.invoiceNumber===first.invoiceNumber));
   assert.equal(Number((await rows(
     "SELECT COUNT(*) AS n FROM sales_invoice_cash_allocations WHERE business_id=?",
     [f.businessId]))[0]?.n),2);
