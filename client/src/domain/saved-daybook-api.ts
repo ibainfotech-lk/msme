@@ -23,7 +23,7 @@ export interface BookEntry{
   direction:"INCOME"|"EXPENSE";
   kind:string;amountLkr:string;voucherReference:string|null;
   transferGroupId:string|null;category:string;description:string;
-  classificationReviewed:boolean;
+  classificationReviewed:boolean;invoiceId:string|null;invoiceNumber:string|null;
 }
 export interface DaySummary{
   date:string;cashOpeningLkr:string;cashReceivedLkr:string;
