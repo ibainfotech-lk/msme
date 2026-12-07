@@ -332,7 +332,7 @@ model SalesInvoiceCashAllocation {
   id String @id @default(uuid()) @db.Char(36)
   businessId String @map("business_id") @db.Char(36)
   invoiceId String @map("invoice_id") @db.Char(36)
-  cashTransactionId String @unique @map("cash_transaction_id") @db.Char(36)
+  cashTransactionId String @unique(map:"uq_invoice_cash_transaction") @map("cash_transaction_id") @db.Char(36)
   amountLkr Decimal @map("amount_lkr") @db.Decimal(12,2)
   createdByUserId String @map("created_by_user_id") @db.Char(36)
   createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
