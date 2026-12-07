@@ -3,6 +3,7 @@ import type {FormEvent} from "react";
 import type {Language} from "../locales";
 import {accountingCodeLabel} from "../domain/accounting-code-labels";
 import SavedDailyBookPeriodReports from "./SavedDailyBookPeriodReports";
+import SavedInvoiceCollectionsPanel from "./SavedInvoiceCollectionsPanel";
 import {isValidAccountingCode} from "../domain/daily-book-reports";
 import {
   allowedCategories,DayBookApiError,isBookTransfer,normalizeLkr,
@@ -10,6 +11,9 @@ import {
   type BookClassification,type BookOperation,type BookEntry,type DailyReport
 } from "../domain/saved-daybook-api";
 import "./SavedDailyBookScreen.css";
+
+const invoiceCollectionUiEnabled=import.meta.env.DEV &&
+  import.meta.env.VITE_NOTETO_F17_INVOICE_COLLECTION_LINK_UI_ENABLED==="true";
 
 interface Props{
   businessId:string;businessName:string;language:Language;
@@ -34,6 +38,7 @@ const words={
     openingConfirm:"I verified these starting balances for this development business. They are not from the example document.",
     initialize:"Create development opening balances",
     saveTitle:"Record one confirmed cash/bank movement",
+    invoiceAdvice:"For a payment against an issued invoice, use the linked invoice-collection form below instead. Do not enter that payment twice.",
     operation:"Movement",amount:"Amount (LKR)",description:"Description",
     reference:"Optional PR/PV reference (no voucher created)",
     classification:"Accounting treatment",category:"Category",
@@ -66,6 +71,7 @@ const words={
     openingConfirm:"இந்தச் சோதனை வணிகத்தின் ஆரம்ப இருப்பைச் சரிபார்த்தேன்; மாதிரிக் கணக்கிலிருந்து எடுக்கவில்லை.",
     initialize:"ஆரம்ப இருப்பைப் பதிவு செய்",
     saveTitle:"உறுதியான ஒரு காசு/வங்கி பரிவர்த்தனையைப் பதிவு செய்",
+    invoiceAdvice:"விலைப்பட்டியல் கட்டணத்திற்கு கீழுள்ள பட்டியல் இணைந்த வரவுப் படிவத்தைப் பயன்படுத்தவும். ஒரே வரவை இருமுறை சேர்க்க வேண்டாம்.",
     operation:"பண நகர்வு",amount:"தொகை (LKR)",description:"விபரம்",
     reference:"PR/PV இலக்கம் (விருப்பம்; வவுச்சர் உருவாக்காது)",
     classification:"கணக்கியல் நிலை",category:"வகை",
@@ -98,6 +104,7 @@ const words={
     openingConfirm:"මෙම සංවර්ධන ව්‍යාපාරයේ ශේෂ මම තහවුරු කළෙමි. උදාහරණයෙන් ගත්තේ නැත.",
     initialize:"ආරම්භක ශේෂ සුරකින්න",
     saveTitle:"තහවුරු කළ එක් මුදල්/බැංකු ගනුදෙනුවක් සටහන් කරන්න",
+    invoiceAdvice:"නිකුත් කළ ඉන්වොයිසි ගෙවීම සඳහා පහත සම්බන්ධිත පෝරමය භාවිතා කරන්න. එකම මුදල දෙවරක් සටහන් නොකරන්න.",
     operation:"ගනුදෙනු වර්ගය",amount:"මුදල (LKR)",description:"විස්තරය",
     reference:"PR/PV අංකය (විකල්පයි; වවුචරයක් නිපදවන්නේ නැත)",
     classification:"ගිණුම් තත්ත්වය",category:"වර්ගය",
@@ -360,6 +367,7 @@ export default function SavedDailyBookScreen({
       <form className="saved-daybook-form" onSubmit={e=>void postSubmit(e)}>
         <h3>{t.saveTitle}</h3>
         <p>{t.single}</p>
+        <p className="saved-daybook-warning">{t.invoiceAdvice}</p>
         <label>{t.date}
           <input type="date" required min={report?.openingDate}
             max={colomboToday()} value={draft.occurredOn}
@@ -439,6 +447,17 @@ export default function SavedDailyBookScreen({
           </tr>)}</tbody></table>
         </div>}
       </section>
+      {report&&invoiceCollectionUiEnabled&&
+        <SavedInvoiceCollectionsPanel
+          businessId={businessId}
+          language={language}
+          openingDate={report.openingDate}
+          refreshToken={periodRefresh}
+          onSaved={async(occurredOn)=>{
+            setDate(occurredOn);
+            await fetchSaved(occurredOn);
+          }}
+        />}
       {report&&
         <SavedDailyBookPeriodReports
           businessId={businessId} language={language}
