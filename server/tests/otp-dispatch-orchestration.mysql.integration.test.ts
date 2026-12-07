@@ -50,7 +50,7 @@ before(async()=>{
   const m=await query(
     "SELECT COUNT(*) AS n FROM _prisma_migrations WHERE finished_at IS NOT NULL"
   );
-  assert.equal(Number(m[0]?.n), 26);
+  assert.equal(Number(m[0]?.n), 27);
 });
 async function fixture(){
   const challengeId=randomUUID();
