@@ -4,6 +4,9 @@ import {requireAuth} from "../../middleware/auth.middleware";
 import {requireCheckoutOrigin} from "../../middleware/checkout-origin.middleware";
 import {CoreCashbookError} from "./core-cashbook.service";
 import {
+  recordInvoiceCollection,getMonthlyInvoiceCollections
+} from "../invoices/invoice-cash-link.service";
+import {
   configureDayBookOpenings,createDayBookPosting,getDayBookDailyReport,listDayBookEntries
 } from "./canonical-daybook.service";
 
@@ -42,6 +45,19 @@ const entry=z.strictObject({
   idempotencyKey:z.string(),
 });
 const query=z.strictObject({from:z.string(),through:z.string()});
+const invoiceCollection=z.strictObject({
+  invoiceId:z.uuid(),occurredOn:z.string(),
+  account:z.enum(["CASH","BANK"]),amountLkr:z.string(),
+  voucherReference:z.string().nullable().optional(),
+  idempotencyKey:z.string(),cashConfirmed:z.literal(true),
+});
+const invoiceMonth=z.strictObject({month:z.string()});
+function invoiceFeatureEnabled():boolean{
+  return process.env.NODE_ENV==="development"&&
+    process.env.NOTETO_F17_INVOICING_ENABLED==="true"&&
+    process.env.NOTETO_F17_INVOICE_COLLECTION_LINK_ENABLED==="true";
+}
+
 function fail(error:unknown,res:import("express").Response,
               next:import("express").NextFunction):void{
   if(error instanceof CoreCashbookError){
@@ -83,6 +99,39 @@ router.post("/businesses/:businessId/entries",requireCheckoutOrigin,
     }catch(e){fail(e,res,next);}
   }
 );
+router.post("/businesses/:businessId/invoice-collections",requireCheckoutOrigin,
+  async(req,res,next)=>{
+    if(!invoiceFeatureEnabled()){
+      res.status(503).json({success:false,code:"INVOICE_CASH_LINK_DISABLED"});return;
+    }
+    const p=params.safeParse(req.params),b=invoiceCollection.safeParse(req.body);
+    if(!p.success||!b.success){
+      res.status(400).json({success:false,code:"INVOICE_CASH_BAD_REQUEST"});return;
+    }
+    try{
+      const result=await recordInvoiceCollection({
+        businessId:p.data.businessId,userId:req.session.userId!,...b.data
+      });
+      res.set("Cache-Control","private, no-store");
+      res.status(result.created?201:200).json({success:true,...result});
+    }catch(e){fail(e,res,next);}
+  });
+router.get("/businesses/:businessId/invoice-collections",async(req,res,next)=>{
+  if(!invoiceFeatureEnabled()){
+    res.status(503).json({success:false,code:"INVOICE_CASH_LINK_DISABLED"});return;
+  }
+  const p=params.safeParse(req.params),q=invoiceMonth.safeParse(req.query);
+  if(!p.success||!q.success){
+    res.status(400).json({success:false,code:"INVOICE_CASH_BAD_MONTH"});return;
+  }
+  try{
+    const result=await getMonthlyInvoiceCollections({
+      businessId:p.data.businessId,userId:req.session.userId!,month:q.data.month
+    });
+    res.set("Cache-Control","private, no-store");
+    res.status(200).json({success:true,...result});
+  }catch(e){fail(e,res,next);}
+});
 router.get("/businesses/:businessId/entries",async(req,res,next)=>{
   const p=params.safeParse(req.params),q=query.safeParse(req.query);
   if(!p.success||!q.success){
