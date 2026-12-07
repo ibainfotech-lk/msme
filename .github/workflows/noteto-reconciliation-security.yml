@@ -231,7 +231,7 @@ jobs:
       - name: Verify F17 cash-basis income, expense, RBAC, pagination and audited corrections
         run: npm run test:mysql-core-cashbook
 
-      - name: Verify F17.6c persisted cash-bank openings, paired transfers and canonical daily balances
+      - name: Verify F17.6f 30-invoice collections, paired transfers and canonical daily balances
         run: node --import tsx --test server/tests/canonical-daybook.mysql.integration.test.ts
 
       - name: Verify F17.2 monthly invoice quota, idempotency and no phantom cash posting
