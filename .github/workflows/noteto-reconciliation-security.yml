@@ -90,6 +90,9 @@ jobs:
       - name: Verify F17.6b reviewed cash-basis profit/loss report periods and scanned-row exclusions
         run: node --import tsx --test server/tests/daily-book-reports.policy.test.ts server/tests/handwritten-ledger-review.policy.test.ts
 
+      - name: Verify F17.7a annual subscription discount and invoice quota quote stays non-payable
+        run: node --import tsx --test server/tests/annual-subscription-quote.policy.test.ts
+
       - name: Verify F17.6d saved daily-book form classification and LKR contracts
         run: node --import tsx --test server/tests/saved-daybook-client.policy.test.ts
 
