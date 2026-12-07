@@ -32,6 +32,16 @@ interface PaidPlan {
   trial_days: number;
 }
 
+interface AnnualQuotePreview {
+  sourcePlanCode:string;
+  proposedAnnualPriceLkr:string;
+  annualSavingLkr:string;
+  coverageCalendarMonths:12;
+  invoiceLimitPerCalendarMonth:number;
+  priceStatus:"PROPOSED_NOT_ACTIVE";
+  checkoutEnabled:false;
+  paymentActionAllowed:false;
+}
 interface PendingCheckout {
   id: string;
   plan_code: string;
@@ -79,6 +89,9 @@ const cashbookUiEnabled = import.meta.env.DEV &&
 // Explicit private pilot switch. Requires backend switch and server auth too.
 const savedDailyBookUiEnabled = cashbookUiEnabled && import.meta.env.DEV &&
   import.meta.env.VITE_NOTETO_F17_DAYBOOK_PERSIST_UI_ENABLED === "true";
+// Optional annual quotation DISPLAY ONLY. Checkout and activation remain monthly.
+const annualPreviewUiEnabled = import.meta.env.DEV &&
+  import.meta.env.VITE_NOTETO_ANNUAL_PRICING_PREVIEW_UI_ENABLED === "true";
 
 const languages = [
   { id: "en" as const, name: "English", subtitle: "Continue in English" },
@@ -97,6 +110,7 @@ export default function App() {
 
   const [screen, setScreen] = useState<Screen>("language");
   const [plans, setPlans] = useState<PaidPlan[]>([]);
+  const [annualQuotes, setAnnualQuotes] = useState<AnnualQuotePreview[]>([]);
   const [selectedPlanCode, setSelectedPlanCode] = useState<string | null>(null);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [pendingCheckout, setPendingCheckout] = useState<PendingCheckout | null>(null);
@@ -211,11 +225,28 @@ export default function App() {
     try {
       const response = await apiGet("/api/subscriptions/plans");
       const available = (Array.isArray(response.data) ? response.data : []) as PaidPlan[];
-      setPlans(available.filter(plan =>
+      const eligible=available.filter(plan =>
         plan.billing_interval === "MONTHLY" &&
         plan.trial_days === 0 &&
         Number(plan.price_lkr) > 0
-      ));
+      );
+      setPlans(eligible);
+      setAnnualQuotes([]);
+      if(annualPreviewUiEnabled){
+        const results=await Promise.all(eligible.map(async plan=>{
+          try{
+            const response=await apiGet(
+              "/api/subscriptions/plans/annual-preview?plan_code="+encodeURIComponent(plan.code)
+            );
+            const q=response.data as AnnualQuotePreview | undefined;
+            if(!q||q.sourcePlanCode!==plan.code||
+               q.checkoutEnabled!==false||q.paymentActionAllowed!==false||
+               q.priceStatus!=="PROPOSED_NOT_ACTIVE")return null;
+            return q;
+          }catch{return null;} // Optional preview cannot block monthly registration.
+        }));
+        setAnnualQuotes(results.filter((q):q is AnnualQuotePreview=>q!==null));
+      }
       setScreen("plan");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t.genericError);
@@ -675,6 +706,22 @@ export default function App() {
                 ))}
               </div>
             )}
+            {annualPreviewUiEnabled&&annualQuotes.length>0&&
+              <section aria-label="Proposed annual payment discount"
+                className="registration-legal">
+                <h3>Annual prepaid discount — preview only</h3>
+                <p>Pay for 10 months and receive 12 months of access.
+                  This option is NOT yet available for checkout.</p>
+                {annualQuotes.map(quote=><p key={quote.sourcePlanCode}>
+                  <strong>{quote.sourcePlanCode}:</strong>{" "}
+                  {money(quote.proposedAnnualPriceLkr)} for 12 months,
+                  saving {money(quote.annualSavingLkr)} compared with monthly payments.
+                  The allowance remains {quote.invoiceLimitPerCalendarMonth} invoices
+                  per calendar month, not one annual invoice pool.
+                </p>)}
+                <p>Three-month introductory trial eligibility remains separately reviewed.
+                  Annual payment cannot currently be collected or activate a subscription.</p>
+              </section>}
             <p>Free-trial promotions and real payments are not enabled in this development flow.</p>
             <button className="text-button" type="button" onClick={() => setScreen("language")}>
               {t.back}
