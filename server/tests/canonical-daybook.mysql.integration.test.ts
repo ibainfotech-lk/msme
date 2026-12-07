@@ -446,8 +446,10 @@ test("cross-business invoice, permissions, pre-invoice receipt and closed featur
   await assert.rejects(()=>getMonthlyInvoiceCollections({
     ...noInvoiceRead,month:colomboDay().slice(0,7)
   }),error("INVOICE_CASH_PERMISSION_DENIED"));
+  // Exercise authorization with an otherwise valid collection payload.
+  // A missing date/account/amount would be rejected earlier as BAD_REQUEST.
   await assert.rejects(()=>recordInvoiceCollection({
-    ...noInvoiceRead,invoiceId:invoice.id
+    ...base,businessId:noInvoiceRead.businessId,userId:noInvoiceRead.userId
   }),error("INVOICE_CASH_PERMISSION_DENIED"));
   const startDay="2026-12-01";
   if(colomboDay()>startDay){
