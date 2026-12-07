@@ -54,7 +54,7 @@ const words={
     cash:"Cash",bank:"Bank",start:"Opening",received:"Received",paid:"Paid",end:"Closing",
     transfer:"Internal transfers",candidate:"Partial management cash-basis net — NOT final profit",
     operatingIn:"Reviewed operating receipts",operatingOut:"Reviewed operating payments",
-    unresolved:"Entries not yet classified",history:"Persisted entries",id:"Entry ID",
+    unresolved:"Entries not yet classified",history:"Persisted entries",id:"Entry ID",invoiceLink:"Invoice",
     invalid:"Please check the date, description, category, amount and confirmation.",
     single:"This screen saves entries individually. It does not bulk-import sample rows or manage separate salary vouchers.",
     unreconciled:"Balances are not bank-reconciled. Transfers are excluded from operating profit.",
@@ -87,7 +87,7 @@ const words={
     cash:"காசு",bank:"வங்கி",start:"ஆரம்பம்",received:"வரவு",paid:"செலவு",end:"இறுதி",
     transfer:"உள்ளகப் பணமாற்றம்",candidate:"பகுதி நிர்வாக நிகரம் — இறுதி இலாபம் அல்ல",
     operatingIn:"சரிபார்த்த வணிக வரவு",operatingOut:"சரிபார்த்த வணிக செலவு",
-    unresolved:"வகைப்படுத்தப்படாத பதிவுகள்",history:"சேமித்த பதிவுகள்",id:"பதிவு ID",
+    unresolved:"வகைப்படுத்தப்படாத பதிவுகள்",history:"சேமித்த பதிவுகள்",id:"பதிவு ID",invoiceLink:"விலைப்பட்டியல்",
     invalid:"தேதி, தொகை, வகை, விபரம் மற்றும் உறுதிப்படுத்தலைச் சரிபார்க்கவும்.",
     single:"ஒவ்வொரு பதிவும் தனியாகச் சேமிக்கப்படும். மாதிரிப் பதிவுகள் அல்லது தனியான சம்பள வவுச்சர்கள் இறக்குமதி செய்யப்படாது.",
     unreconciled:"இது வங்கி ஒப்பாய்வு அல்ல. உள்ளக மாற்றங்கள் வணிக இலாபத்தில் சேராது.",
@@ -120,7 +120,7 @@ const words={
     cash:"මුදල්",bank:"බැංකු",start:"ආරම්භය",received:"ලැබීම්",paid:"ගෙවීම්",end:"අවසානය",
     transfer:"අභ්‍යන්තර මාරු",candidate:"තාවකාලික කළමනාකරණ ශුද්ධය — අවසන් ලාභය නොවේ",
     operatingIn:"පරීක්ෂා කළ ව්‍යාපාර ලැබීම්",operatingOut:"පරීක්ෂා කළ ව්‍යාපාර ගෙවීම්",
-    unresolved:"වර්ගීකරණය නොකළ සටහන්",history:"සුරැකි සටහන්",id:"සටහන් ID",
+    unresolved:"වර්ගීකරණය නොකළ සටහන්",history:"සුරැකි සටහන්",id:"සටහන් ID",invoiceLink:"ඉන්වොයිසිය",
     invalid:"දිනය, මුදල, වර්ගය, විස්තරය හා තහවුරු කිරීම පරීක්ෂා කරන්න.",
     single:"එක්වරක් එක් සටහනක් පමණයි. උදාහරණ හෝ වෙනම වැටුප් වවුචර් ඇතුළත් නොවේ.",
     unreconciled:"බැංකු සැසඳුමක් නොවේ. අභ්‍යන්තර මාරු ව්‍යාපාර ලාභයට අයත් නොවේ.",
@@ -436,7 +436,7 @@ export default function SavedDailyBookScreen({
         {items.length===0?<p>{t.none}</p>:<div className="saved-daybook-table">
           <table><thead><tr>
             <th>{t.date}</th><th>{t.operation}</th><th>{t.amount}</th>
-            <th>{t.reference}</th><th>{t.description}</th><th>{t.category}</th>
+            <th>{t.reference}</th><th>{t.description}</th><th>{t.category}</th><th>{t.invoiceLink}</th>
           </tr></thead><tbody>{items.map(item=><tr key={item.id}>
             <td>{item.occurredOn}</td>
             <td>{item.account} / {item.direction}</td>
@@ -444,6 +444,7 @@ export default function SavedDailyBookScreen({
             <td>{item.voucherReference??"—"}</td>
             <td>{item.description}</td>
             <td>{displayCategory(item.category)} · {item.kind}</td>
+            <td>{item.invoiceNumber??"—"}</td>
           </tr>)}</tbody></table>
         </div>}
       </section>
