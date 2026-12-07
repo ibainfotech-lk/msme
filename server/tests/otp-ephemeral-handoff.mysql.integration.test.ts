@@ -77,7 +77,7 @@ before(async()=>{
   const m=await query(
     "SELECT COUNT(*) AS n FROM _prisma_migrations WHERE finished_at IS NOT NULL"
   );
-  assert.equal(Number(m[0]?.n), 26);
+  assert.equal(Number(m[0]?.n), 27);
 });
 test("ephemeral six-digit code matches committed hash; response never contains code",async()=>{
   const req=request();
