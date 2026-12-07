@@ -33,6 +33,7 @@ interface CanonicalRow extends RowDataPacket{
   classification_reviewed:number;amount_lkr:string;
   voucher_reference:string|null;transfer_group_id:string|null;
   category:string;description:string;
+  invoice_id?:string|null;linked_invoice_number?:string|null;
 }
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MONEY=/^(?:0|[1-9][0-9]{0,9})\.\d{2}$/;
@@ -439,6 +440,7 @@ export interface StoredDayBookEntry{
   category:string;
   description:string;
   classificationReviewed:boolean;
+  invoiceId:string|null;invoiceNumber:string|null;
 }
 export async function listDayBookEntries(input:Ref&{from:string;through:string}):
   Promise<{items:StoredDayBookEntry[];mode:"FULL";complete:true}>{
@@ -454,13 +456,17 @@ export async function listDayBookEntries(input:Ref&{from:string;through:string})
     if(input.from<opening.date)reject("DAYBOOK_REPORT_BEFORE_OPENING",409);
     const [items]=await con.execute<CanonicalRow[]>(
       [
-        "SELECT id,DATE_FORMAT(occurred_on,'%Y-%m-%d') AS occurred_on,",
-        "book_account,transaction_type,entry_kind,classification_reviewed,",
-        "amount_lkr,voucher_reference,transfer_group_id,category,description",
-        "FROM cash_transactions WHERE business_id=?",
-        "AND entry_kind<>'LEGACY_UNREVIEWED'",
-        "AND occurred_on>=? AND occurred_on<=?",
-        "ORDER BY occurred_on ASC,created_at ASC,id ASC LIMIT ?"
+        "SELECT ct.id,DATE_FORMAT(ct.occurred_on,'%Y-%m-%d') AS occurred_on,",
+        "ct.book_account,ct.transaction_type,ct.entry_kind,ct.classification_reviewed,",
+        "ct.amount_lkr,ct.voucher_reference,ct.transfer_group_id,ct.category,ct.description,",
+        "a.invoice_id,si.invoice_number AS linked_invoice_number",
+        "FROM cash_transactions ct",
+        "LEFT JOIN sales_invoice_cash_allocations a",
+        "ON a.business_id=ct.business_id AND a.cash_transaction_id=ct.id",
+        "LEFT JOIN sales_invoices si ON si.business_id=a.business_id AND si.id=a.invoice_id",
+        "WHERE ct.business_id=? AND ct.entry_kind<>'LEGACY_UNREVIEWED'",
+        "AND ct.occurred_on>=? AND ct.occurred_on<=?",
+        "ORDER BY ct.occurred_on ASC,ct.created_at ASC,ct.id ASC LIMIT ?"
       ].join(" "),[input.businessId,input.from,input.through,maxRows+1]
     );
     if(items.length>maxRows)reject("DAYBOOK_REPORT_LIMIT_EXCEEDED",409);
@@ -473,6 +479,7 @@ export async function listDayBookEntries(input:Ref&{from:string;through:string})
         transferGroupId:row.transfer_group_id,
         category:row.category,description:row.description,
         classificationReviewed:row.classification_reviewed===1,
+        invoiceId:row.invoice_id??null,invoiceNumber:row.linked_invoice_number??null,
       })),
       mode:"FULL" as const,complete:true as const
     };
