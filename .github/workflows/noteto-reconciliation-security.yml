@@ -96,6 +96,9 @@ jobs:
       - name: Verify F17.7b annual activation preflight remains non-authorizing
         run: node --import tsx --test server/tests/annual-activation-preflight.policy.test.ts
 
+      - name: Verify F17.7c annual prepaid dues never create overlapping monthly charges
+        run: node --import tsx --test server/tests/annual-prepaid-arrears-review.policy.test.ts
+
       - name: Verify F17.6d saved daily-book form classification and LKR contracts
         run: node --import tsx --test server/tests/saved-daybook-client.policy.test.ts
 
