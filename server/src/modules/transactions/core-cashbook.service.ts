@@ -360,6 +360,15 @@ export async function updateActiveCashEntry(
         before.occurred_on === fields.occurredOn) {
       throw new CoreCashbookError("NO_CASH_ENTRY_CHANGES", 400);
     }
+    // Re-dating an existing entry occupies one slot in the destination day.
+    // An unchanged date is not a new record and must not consume another slot.
+    if(before.occurred_on!==fields.occurredOn){
+      await enforceFreeBasicManualEntryQuota(connection,{
+        businessId:input.businessId,
+        transactionType:before.transaction_type,
+        occurredOn:fields.occurredOn,
+      });
+    }
     const nextVersion = input.expectedVersion + 1;
     const [changed] = await connection.execute<ResultSetHeader>(
       [
