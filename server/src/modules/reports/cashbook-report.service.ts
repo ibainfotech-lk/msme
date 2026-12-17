@@ -2,6 +2,7 @@ import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import pool from "../../config/database";
 import { findCheckoutBusinessForUpdate } from "../checkout/checkout.repository";
 import { decideSubscriptionCapability } from "../subscriptions/subscription-hold-access.policy";
+import { decideFreeBasicReportAccess } from "../subscriptions/free-basic-report-access.policy";
 
 /**
  * F.17.3 — development-only, live cash-basis summary previews.
@@ -18,12 +19,12 @@ export class CashbookReportError extends Error {
     this.name = "CashbookReportError";
   }
 }
-export type CashbookReportPeriod = "DAILY" | "WEEKLY" | "YEARLY";
+export type CashbookReportPeriod = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
 export interface ReportRequest {
   businessId: string;
   userId: string;
   period: CashbookReportPeriod;
-  /** DAILY/WEEKLY: YYYY-MM-DD (week must start Monday); YEARLY: YYYY */
+  /** DAILY/WEEKLY: YYYY-MM-DD; MONTHLY: YYYY-MM; YEARLY: YYYY */
   periodKey: string;
 }
 export interface CashbookReportTotals {
@@ -68,6 +69,7 @@ interface SubscriptionRow extends RowDataPacket {
   current_period_end: Date | null;
   trial_ends_at: Date | null;
   held_at: Date | null;
+  plan_code: string;
 }
 interface PermissionRow extends RowDataPacket { allowed: number }
 interface AggregateRow extends RowDataPacket {
@@ -87,6 +89,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const YEAR = /^\d{4}$/;
 const CENTS = /^\d+\.\d{2}$/;
+const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const MAX_REPORT_GROUPS = 10000;
 type ConnectionFactory = () => Promise<PoolConnection>;
 /**
@@ -132,6 +135,17 @@ function dateBounds(
   now: Date
 ): {start:string;endExclusive:string;periodEnd:string} {
   const today=colomboDate(now);
+  if(period==="MONTHLY"){
+    if(!MONTH.test(periodKey) || periodKey < "2000-01" ||
+       periodKey > today.slice(0,7)){
+      throw new CashbookReportError("INVALID_REPORT_PERIOD",400);
+    }
+    const start=periodKey+"-01";
+    const year=Number(periodKey.slice(0,4)),month=Number(periodKey.slice(5,7));
+    const next=month===12?String(year+1)+"-01-01":String(year)+"-"+String(month+1).padStart(2,"0")+"-01";
+    const last=new Date(Date.UTC(month===12?year+1:year,month===12?0:month,0)).toISOString().slice(0,10);
+    return {start,endExclusive:next,periodEnd:last};
+  }
   if(period==="YEARLY"){
     if(!YEAR.test(periodKey) || periodKey < "2000" ||
        periodKey > today.slice(0,4)) {
@@ -207,7 +221,7 @@ export async function previewCashbookReport(
 ):Promise<CashbookReportPreview> {
   enabled();
   if(!UUID.test(input.businessId)||!UUID.test(input.userId) ||
-     !["DAILY","WEEKLY","YEARLY"].includes(input.period) ||
+     !["DAILY","WEEKLY","MONTHLY","YEARLY"].includes(input.period) ||
      typeof input.periodKey!=="string"){
     throw new CashbookReportError("INVALID_REPORT_REQUEST",400);
   }
@@ -225,9 +239,10 @@ export async function previewCashbookReport(
     const [subscriptions]=await con.execute<SubscriptionRow[]>(
       [
         "SELECT bs.status,bs.starts_at,bs.current_period_end,",
-        "bs.trial_ends_at,bs.held_at FROM businesses b",
+        "bs.trial_ends_at,bs.held_at,sp.code AS plan_code FROM businesses b",
         "JOIN business_subscriptions bs ON bs.id=b.current_subscription_id",
-        "AND bs.business_id=b.id WHERE b.id=? FOR UPDATE",
+        "AND bs.business_id=b.id JOIN subscription_plans sp ON sp.id=bs.plan_id",
+        "WHERE b.id=? FOR UPDATE",
       ].join(" "),[input.businessId]
     );
     const s=subscriptions[0];
@@ -239,6 +254,10 @@ export async function previewCashbookReport(
        s.held_at!==null){
       throw new CashbookReportError("REPORT_SUBSCRIPTION_NOT_ELIGIBLE");
     }
+    // Server-authoritative plan check inside the same tenant-locked transaction.
+    const reportAccess=decideFreeBasicReportAccess(s.plan_code,input.period,"VIEW");
+    if(!reportAccess.allowed)
+      throw new CashbookReportError(reportAccess.code,403);
     const [roles]=await con.execute<PermissionRow[]>(
       [
         "SELECT 1 AS allowed FROM business_memberships bm",
@@ -300,12 +319,15 @@ export async function previewCashbookReport(
     // Present explicit zero days/months so charts never confuse absence of
     // entries with missing data. This is a summary, NOT account cash balance.
     const daily:CashbookReportBreakdown[]=[];
-    if(input.period!=="YEARLY"){
+    if(input.period!=="YEARLY" && s.plan_code!=="NOTETO_FREE_BASIC"){
       for(let day=bounds.start;day<bounds.endExclusive;day=addDays(day,1)){
         daily.push({label:day,...totals(dayMap.get(day)??blank())});
       }
     }
     const monthly:CashbookReportBreakdown[]=[];
+    if(input.period==="MONTHLY"){
+      monthly.push({label:input.periodKey,...totals(monthMap.get(input.periodKey)??blank())});
+    }
     if(input.period==="YEARLY"){
       for(let month=1;month<=12;month++){
         const key=input.periodKey+"-"+String(month).padStart(2,"0");
