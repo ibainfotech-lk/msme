@@ -1,3 +1,4 @@
+import {enforceFreeBasicManualEntryQuota} from "../subscriptions/free-basic-quota.service";
 import {createHash,randomUUID} from "node:crypto";
 import type {RowDataPacket} from "mysql2/promise";
 import {
@@ -168,6 +169,12 @@ export async function recordInvoiceCollection(input:RecordInvoiceCollectionInput
       fail("DAYBOOK_OPENINGS_REQUIRED",409);
     if(input.occurredOn<openings[0].opening_on)
       fail("INVOICE_CASH_BEFORE_OPENING_DATE",409);
+    // Collection receipts are canonical income entries and share the same
+    // Free Basic daily allowance as manual cash/bank receipts.
+    await enforceFreeBasicManualEntryQuota(con,{
+      businessId:input.businessId,transactionType:"INCOME",
+      occurredOn:input.occurredOn,
+    });
     const id=randomUUID();
     await con.execute(
       [
