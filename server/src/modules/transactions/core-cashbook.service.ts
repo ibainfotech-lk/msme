@@ -1,3 +1,4 @@
+import {enforceFreeBasicManualEntryQuota} from "../subscriptions/free-basic-quota.service";
 import { createHash, randomUUID } from "node:crypto";
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import pool from "../../config/database";
@@ -289,6 +290,10 @@ export async function createCashEntry(
         replayed: true, created: false, reportGenerated: false, invoiceCreated: false,
       };
     }
+    await enforceFreeBasicManualEntryQuota(connection,{
+      businessId:input.businessId,transactionType:input.transactionType,
+      occurredOn:fields.occurredOn,
+    });
     const id = randomUUID();
     await connection.execute(
       [
