@@ -1,3 +1,4 @@
+import {enforceFreeBasicManualEntryQuota} from "../subscriptions/free-basic-quota.service";
 import {createHash,randomUUID} from "node:crypto";
 import type {RowDataPacket} from "mysql2/promise";
 import {
@@ -260,6 +261,12 @@ export async function createDayBookPosting(input:CreateDayBookPostingInput):
     );
     const opening=checkOpenings(openings);
     if(input.occurredOn<opening.date)reject("DAYBOOK_ENTRY_BEFORE_OPENING",409);
+    if(!transferring){
+      await enforceFreeBasicManualEntryQuota(con,{
+        businessId:input.businessId,transactionType:legs[0].direction,
+        occurredOn:input.occurredOn,
+      });
+    }
     const group=transferring?randomUUID():null;
     const ids:string[]=[];
     for(let n=0;n<legs.length;n++){
