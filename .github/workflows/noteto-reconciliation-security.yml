@@ -99,6 +99,15 @@ jobs:
       - name: Verify F17.7c annual prepaid dues never create overlapping monthly charges
         run: node --import tsx --test server/tests/annual-prepaid-arrears-review.policy.test.ts
 
+      - name: Verify F17.7d annual renewal remains non-authorizing
+        run: node --import tsx --test server/tests/annual-renewal-design.policy.test.ts
+
+      - name: Verify stock add-on exact inventory valuation without ledger writes
+        run: node --import tsx --test server/tests/stock-management-preview.policy.test.ts
+
+      - name: Verify loan calculator flat and reducing-balance repayment summaries
+        run: node --import tsx --test server/tests/loan-calculator-preview.policy.test.ts
+
       - name: Verify F17.6d saved daily-book form classification and LKR contracts
         run: node --import tsx --test server/tests/saved-daybook-client.policy.test.ts
 
