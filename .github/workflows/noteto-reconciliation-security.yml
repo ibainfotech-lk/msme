@@ -111,6 +111,9 @@ jobs:
       - name: Verify Free Basic 5 daily entries, 5 monthly invoices and locked features
         run: node --import tsx --test server/tests/free-basic-plan.policy.test.ts
 
+      - name: Verify Free Basic server-side canonical cash entry quota guards
+        run: node --import tsx --test server/tests/free-basic-quota.service.test.ts
+
       - name: Verify F17.6d saved daily-book form classification and LKR contracts
         run: node --import tsx --test server/tests/saved-daybook-client.policy.test.ts
 
