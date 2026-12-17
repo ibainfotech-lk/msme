@@ -160,9 +160,6 @@ test("free monthly preview shows summary but no daily detail",async()=>{
   assert.equal(r.monthlyBreakdown.length,1);
   assert.equal(r.monthlyBreakdown[0].label,"2026-11");
   assert.equal(r.pdfGenerated,false);
-});
-test("free users cannot request daily weekly or yearly reports",async()=>{
-  const f=await fixture({freePlan:true});
   for(const [period,key] of [["DAILY","2026-11-20"],["WEEKLY","2026-11-16"],
       ["YEARLY","2026"]] as const){
     await assert.rejects(()=>report(f,period,key),error("UPGRADE_REQUIRED"));
