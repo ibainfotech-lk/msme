@@ -72,6 +72,8 @@ export async function saveImmutableCashReport(
   // The report reader locks the business/subscription, verifies FULL access
   // and aggregates the ledger in one transaction before invoking this hook.
   await previewCashbookReport(input,getConnection,async(con,report,now)=>{
+    if(report.reportType==="MONTHLY")
+      throw new ReportSnapshotError("REPORT_ARCHIVE_PERIOD_NOT_SUPPORTED",403);
     // The customer must also be able to download their own saved PDF.
     const [rights]=await con.execute<PermittedRow[]>(
       [
