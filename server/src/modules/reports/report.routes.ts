@@ -27,7 +27,7 @@ const snapshotBody=z.strictObject({
   periodKey:z.string(),
 });
 const query=z.strictObject({
-  period:z.enum(["DAILY","WEEKLY","YEARLY"]),
+  period:z.enum(["DAILY","WEEKLY","MONTHLY","YEARLY"]),
   periodKey:z.string(),
 });
 function failed(e:unknown,res:Response,next:NextFunction):void{
