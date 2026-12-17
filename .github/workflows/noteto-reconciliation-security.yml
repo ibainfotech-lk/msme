@@ -114,6 +114,9 @@ jobs:
       - name: Verify Free Basic server-side canonical cash entry quota guards
         run: node --import tsx --test server/tests/free-basic-quota.service.test.ts
 
+      - name: Verify Free Basic monthly-view-only report access policy
+        run: node --import tsx --test server/tests/free-basic-report-access.policy.test.ts
+
       - name: Verify F17.6d saved daily-book form classification and LKR contracts
         run: node --import tsx --test server/tests/saved-daybook-client.policy.test.ts
 
