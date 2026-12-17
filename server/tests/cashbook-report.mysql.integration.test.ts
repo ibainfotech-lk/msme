@@ -60,6 +60,7 @@ async function fixture(options:{
   businessStatus?:"ACTIVE"|"SUSPENDED";
   permissions?:string[];
   expired?:boolean;
+  freePlan?:boolean;
 }={}):Promise<Fixture>{
   const businessId=uid(),userId=uid(),subscriptionId=uid(),roleId=uid(),planId=uid();
   const con=await db.getConnection();
@@ -92,8 +93,9 @@ async function fixture(options:{
     await con.execute(
       ["INSERT INTO subscription_plans",
        "(id,code,name,price_lkr,billing_interval,trial_days,invoice_limit,is_active,updated_at)",
-       "VALUES (?,?,'CI REPORTS',499.00,'MONTHLY',0,30,1,UTC_TIMESTAMP(3))"].join(" "),
-      [planId,"CI_REPORT_"+uid().replace(/-/g,"").toUpperCase()]
+       "VALUES (?,?,'CI REPORTS',?,'MONTHLY',0,?,1,UTC_TIMESTAMP(3))"].join(" "),
+      [planId,options.freePlan?"NOTETO_FREE_BASIC":"CI_REPORT_"+uid().replace(/-/g,"").toUpperCase(),
+       options.freePlan?"0.00":"499.00",options.freePlan?5:30]
     );
     await con.execute(
       ["INSERT INTO business_subscriptions",
@@ -145,6 +147,26 @@ test("daily report uses only confirmed cash entries and exact cents",async()=>{
   assert.equal(r.reportSnapshotSaved,false);
   assert.equal(r.invoiceAmountsIncluded,false);
   assert.equal(r.reconciledOpeningBalanceAvailable,false);
+});
+test("free monthly preview shows summary but no daily detail",async()=>{
+  const f=await fixture({freePlan:true});
+  await cash(f,"INCOME","75.25","2026-11-20");
+  await cash(f,"EXPENSE","25.25","2026-11-21","Utilities");
+  const r=await report(f,"MONTHLY","2026-11");
+  assert.equal(r.reportType,"MONTHLY");
+  assert.equal(r.totals.cashInLkr,"75.25");
+  assert.equal(r.totals.netMovementLkr,"50.00");
+  assert.equal(r.dailyBreakdown.length,0);
+  assert.equal(r.monthlyBreakdown.length,1);
+  assert.equal(r.monthlyBreakdown[0].label,"2026-11");
+  assert.equal(r.pdfGenerated,false);
+});
+test("free users cannot request daily weekly or yearly reports",async()=>{
+  const f=await fixture({freePlan:true});
+  for(const [period,key] of [["DAILY","2026-11-20"],["WEEKLY","2026-11-16"],
+      ["YEARLY","2026"]] as const){
+    await assert.rejects(()=>report(f,period,key),error("UPGRADE_REQUIRED"));
+  }
 });
 test("one-week report begins Monday and includes zero-activity days",async()=>{
   const f=await fixture();
