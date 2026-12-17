@@ -65,6 +65,9 @@ export async function saveImmutableCashReport(
      !UUID.test(input.snapshotId)){
     throw new ReportSnapshotError("INVALID_REPORT_SNAPSHOT_REFERENCE",400);
   }
+  // Persisted PDF schema supports only DAILY/WEEKLY/YEARLY. MONTHLY stays VIEW only.
+  if(input.period==="MONTHLY")
+    throw new ReportSnapshotError("REPORT_ARCHIVE_PERIOD_NOT_SUPPORTED",403);
   let saved:SavedSnapshot|undefined;
   // The report reader locks the business/subscription, verifies FULL access
   // and aggregates the ledger in one transaction before invoking this hook.
