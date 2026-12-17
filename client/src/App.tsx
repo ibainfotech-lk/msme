@@ -32,6 +32,18 @@ interface PaidPlan {
   trial_days: number;
 }
 
+interface FreeBasicPlanPreview {
+  code: "NOTETO_FREE_BASIC";
+  name: string;
+  priceLkr: "0.00";
+  dailyIncomeEntries: 5;
+  dailyExpenseEntries: 5;
+  invoicesPerCalendarMonth: 5;
+  reports: readonly ["MONTHLY"];
+  registrationEnabled: false;
+  activationAuthorized: false;
+  features: Array<{feature:string;label:string;free:boolean;note:string}>;
+}
 interface AnnualQuotePreview {
   sourcePlanCode:string;
   proposedAnnualPriceLkr:string;
@@ -110,6 +122,7 @@ export default function App() {
 
   const [screen, setScreen] = useState<Screen>("language");
   const [plans, setPlans] = useState<PaidPlan[]>([]);
+  const [freeBasicPreview, setFreeBasicPreview] = useState<FreeBasicPlanPreview | null>(null);
   const [annualQuotes, setAnnualQuotes] = useState<AnnualQuotePreview[]>([]);
   const [selectedPlanCode, setSelectedPlanCode] = useState<string | null>(null);
   const [phoneVerified, setPhoneVerified] = useState(false);
@@ -231,6 +244,12 @@ export default function App() {
         Number(plan.price_lkr) > 0
       );
       setPlans(eligible);
+      const freeCandidate=response.freeBasicPreview as FreeBasicPlanPreview | undefined;
+      setFreeBasicPreview(freeCandidate?.code === "NOTETO_FREE_BASIC" &&
+        freeCandidate.priceLkr === "0.00" &&
+        freeCandidate.registrationEnabled === false &&
+        freeCandidate.activationAuthorized === false
+        ? freeCandidate : null);
       setAnnualQuotes([]);
       if(annualPreviewUiEnabled){
         const results=await Promise.all(eligible.map(async plan=>{
@@ -682,6 +701,28 @@ export default function App() {
           <>
             <h2 className="screen-title">Choose your Noteto plan</h2>
             <p>Pricing is shown before registration. Only paid, non-trial plans can currently be tested.</p>
+            {freeBasicPreview && (
+              <section className="registration-legal" aria-label="Noteto Free Basic package">
+                <h3>{freeBasicPreview.name} — LKR 0 / month</h3>
+                <p>Permanent free package with limited everyday bookkeeping.</p>
+                <p><strong>5 income entries per day</strong> · <strong>5 expense entries per day</strong> ·
+                  <strong> 5 invoices per calendar month</strong> · Monthly reports only.</p>
+                <ul>
+                  {freeBasicPreview.features.filter(item => !item.free).map(item => (
+                    <li key={item.feature}>
+                      <span aria-label="Locked feature">🔒</span> {item.label}
+                      {" — "}{item.note}
+                    </li>
+                  ))}
+                </ul>
+                <p><strong>Free registration is not yet enabled.</strong> The dedicated no-payment
+                  registration and server-side quota enforcement are being developed.
+                  You can preview paid features here, but they remain locked on Free Basic.</p>
+                <button type="button" className="secondary-button" disabled>
+                  Free Basic registration — coming soon
+                </button>
+              </section>
+            )}
             {plans.length === 0 ? (
               <p>No eligible paid plans are configured yet. Registration is unavailable.</p>
             ) : (
