@@ -1,3 +1,4 @@
+import { FREE_BASIC_PLAN, FREE_BASIC_FEATURE_CATALOGUE } from "./free-basic-plan.policy";
 import type { RequestHandler } from "express";
 import { findActiveSubscriptionPlans, findCurrentBusinessSubscription } from "./subscription.repository";
 
@@ -8,6 +9,14 @@ export const getSubscriptionPlans: RequestHandler =
 
             res.status(200).json({
                 success: true,
+                freeBasicPreview: {
+                    ...FREE_BASIC_PLAN,
+                    features: FREE_BASIC_FEATURE_CATALOGUE,
+                    registrationEnabled: false,
+                    activationAuthorized: false,
+                    billingRequired: false,
+                    status: "PREVIEW_PENDING_QUOTA_ENFORCEMENT"
+                },
                 data: plans.map((plan) => ({
                     id: plan.id,
                     code: plan.code,
