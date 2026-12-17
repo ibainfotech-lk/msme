@@ -35,6 +35,7 @@ interface SubscriptionRow extends RowDataPacket {
   id: string;
   status: SubscriptionAccessState["currentSubscriptionStatus"];
   held_at: Date | null;
+  plan_code: string;
 }
 interface PermissionRow extends RowDataPacket { permitted: number }
 interface ArchiveRow extends RowDataPacket {
@@ -91,15 +92,19 @@ export async function loadPreviouslyGeneratedPdf(
 
     const [subscriptions] = await connection.execute<SubscriptionRow[]>(
       [
-        "SELECT bs.id, bs.status, bs.held_at",
+        "SELECT bs.id, bs.status, bs.held_at, sp.code AS plan_code",
         "FROM businesses b JOIN business_subscriptions bs",
         "ON bs.id = b.current_subscription_id AND bs.business_id = b.id",
+        "JOIN subscription_plans sp ON sp.id=bs.plan_id",
         "WHERE b.id = ? FOR UPDATE",
       ].join(" "),
       [input.businessId]
     );
     if (subscriptions.length !== 1) throw new ArchivedReportError("SUBSCRIPTION_ACCESS_LOCKED");
     const current = subscriptions[0];
+    // Free Basic is monthly VIEW only, including after a downgrade.
+    if(current.plan_code==="NOTETO_FREE_BASIC")
+      throw new ArchivedReportError("UPGRADE_REQUIRED",403);
 
     const [archives] = await connection.execute<ArchiveRow[]>(
       [
